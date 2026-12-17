@@ -1,0 +1,37 @@
+# Évite la mise en pause du projet Supabase gratuit (pause après ~7 jours sans activité).
+# Envoie une requête de lecture très légère tous les 3 jours.
+#
+# Mise en place : GitHub > Settings > Secrets and variables > Actions > New repository secret
+#   SUPABASE_URL        = https://xxxxxxxx.supabase.co
+#   SUPABASE_ANON_KEY   = la clé « anon public » (jamais la clé service_role)
+#
+# Si le projet est déjà en pause, la requête échoue et GitHub vous envoie un e-mail :
+# c'est volontaire, cela vous prévient.
+
+name: Garder Supabase actif
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Requête légère sur la base
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Secrets SUPABASE_URL / SUPABASE_ANON_KEY manquants" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 -o /dev/null \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/settings?select=key&limit=1"
+          echo "Supabase répond : projet actif."

@@ -4,16 +4,18 @@
 // aucun contenu n'est jamais injecté comme HTML, tout est affiché comme du texte.
 
 import Link from 'next/link';
-import Header from '../Header';
-import { ContactForm } from '../Forms';
+import { useEffect, useState } from 'react';
 import { useSite } from '../SiteProvider';
-import { Button, Frame, IconBook, IconCross, IconHeart, IconLeaf, PageHero, Photo, ProductCard, SectionTitle, stagger } from '../ui';
+import { IconChat, IconDoc, IconLeaf as IconLeaf2, IconLock, IconMail, IconPin, IconShield, IconTruck } from '../icons';
+import { Button, Frame, IconBook, IconCross, IconHeart, IconLeaf, PageHero, Photo, SectionTitle } from '../ui';
+import { stagger } from '@/lib/stagger';
+import ProductCard from '../shop/ProductCard';
+import ContactPage from '../contact/ContactPage';
+import { loadFont, textFamily, TEXT_FONTS, titleFamily, TITLE_FONTS } from '@/lib/fonts';
 import { resolveHref, safeMedia } from '@/lib/safe';
-import { hasWhatsapp, whatsappLink } from '@/lib/site';
-import { formatPrice, isPriceOnRequest, productUrl } from '@/lib/catalog';
 import { useShop } from '../shop/ShopProvider';
 
-export const ACTIVE = { accueil: '', 'la-maison': '/la-maison/', mission: '/mission/', 'nos-gammes': '/nos-gammes/', contact: '/contact/' };
+export const ACTIVE = { home: '/', 'la-maison': '/la-maison/', mission: '/mission/', contact: '/contact/' };
 
 const THEME_CLASS = { light: '', cream: ' section--cream', dark: ' section--dark on-dark' };
 const sectionClass = (b) => `section${THEME_CLASS[b.theme] ?? ''}${b.tightTop ? ' section--tight' : ''}`;
@@ -36,25 +38,79 @@ const CenterButton = ({ b, site }) => {
   );
 };
 
+/* ───────── Diaporama de l'ouverture (accueil, facultatif) ───────── */
+function HeroSlide({ s, site, active }) {
+  const href = resolveHref(s.buttonHref, site);
+  const button = s.buttonLabel && href ? <Button href={href}>{s.buttonLabel}</Button> : null;
+  return (
+    <div className={`hero-slide${active ? ' is-active' : ''}`} aria-hidden={active ? undefined : 'true'}>
+      <img className="hero-bg nv-hero-img" src={s.image} alt={s.imageAlt || ''} style={{ objectPosition: s.imagePosition || 'center 50%' }} />
+      <div className="hero-shade" />
+      <div className="hero-home-body">
+        <span className="rule nv-line" />
+        {s.label && <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>{s.label}</span>}
+        <h1>{s.title}</h1>
+        {s.text && <p className="tagline">{s.text}</p>}
+        {button && <div className="hero-buttons">{button}</div>}
+      </div>
+    </div>
+  );
+}
+
+function HeroCarousel({ slides, interval, site }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = slides.length;
+
+  useEffect(() => {
+    if (count < 2 || paused) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const ms = Math.max(4, Number(interval) || 8) * 1000;
+    const id = setInterval(() => setIndex((i) => (i + 1) % count), ms);
+    return () => clearInterval(id);
+  }, [count, interval, paused]);
+
+  return (
+    <section
+      id="accueil"
+      className="hero hero-home hero-rotator"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {slides.map((s, i) => (<HeroSlide key={i} s={s} site={site} active={i === index} />))}
+      {count > 1 && (
+        <div className="hero-dots" role="tablist" aria-label="Visuels">
+          {slides.map((_, i) => (
+            <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Visuel ${i + 1} sur ${count}`} className={i === index ? 'is-active' : ''} onClick={() => setIndex(i)} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ───────── Bandeau d'ouverture ───────── */
 function Hero({ b, slug }) {
   const { site } = useSite();
   const href = resolveHref(b.buttonHref, site);
   const button = b.buttonLabel && href ? <Button href={href}>{b.buttonLabel}</Button> : null;
+  const href2 = resolveHref(b.secondaryHref, site);
+  const button2 = b.secondaryLabel && href2 ? <Button href={href2} variant="dark" className="btn--ghost">{b.secondaryLabel}</Button> : null;
 
   if (b.kind === 'home') {
+    if (b.rotation && b.slides?.length > 1) {
+      return <HeroCarousel slides={b.slides} interval={b.interval} site={site} />;
+    }
     return (
       <section id="accueil" className="hero hero-home">
         <img className="hero-bg nv-hero-img" src={b.image} alt={b.imageAlt} style={{ objectPosition: b.imagePosition }} />
         <div className="hero-shade" />
-        <Header overlay />
         <div className="hero-home-body">
           <span className="rule nv-line" />
           <h1 className="nv-in nv-i1">{b.title}</h1>
           {b.text && <p className="tagline nv-in nv-i2">{b.text}</p>}
-          {button && <div className="nv-in nv-i3" style={{ marginTop: 18 }}>{button}</div>}
+          {(button || button2) && <div className="hero-buttons nv-in nv-i3">{button}{button2}</div>}
         </div>
-        <div className="nv-cue" aria-hidden="true"><span /></div>
       </section>
     );
   }
@@ -68,6 +124,8 @@ function Hero({ b, slug }) {
       imageAlt={b.imageAlt}
       position={b.imagePosition}
       minHeight={Number(b.height) || 520}
+      images={b.rotation ? b.slides : undefined}
+      interval={b.interval}
     >
       {button}
     </PageHero>
@@ -202,7 +260,7 @@ function Grid({ b }) {
     body = (
       <div className="cols cols--4">
         {items.map((it, i) => {
-          const href = resolveHref(it.href, site) || '/nos-gammes/';
+          const href = resolveHref(it.href, site) || '/boutique/';
           const inner = (
             <>
               {it.image ? <Frame src={it.image} alt={it.imageAlt} ratio="3 / 4" zoom /> : <Photo ratio="3 / 4" caption={it.title} />}
@@ -304,38 +362,6 @@ function CtaBlock({ b }) {
   );
 }
 
-/* ───────── Publicités ───────── */
-function Ads({ b }) {
-  const { site, ads } = useSite();
-  if (!ads.length) return null;
-  return (
-    <section className={sectionClass(b)}>
-      <div className="wrap stack" style={{ gap: 48 }}>
-        <SectionTitle label={b.label} title={b.title} />
-        <div className={b.layout === 'banner' ? 'ads ads--banner' : 'ads'}>
-          {ads.map((ad, i) => {
-            const href = resolveHref(ad.link, site);
-            return (
-              <article className={`ad nv-r${stagger(i)}`} key={ad.id}>
-                {ad.video ? (
-                  <video className="ad-media" src={ad.video} poster={ad.image || undefined} controls playsInline preload="metadata" />
-                ) : ad.image ? (
-                  <img className="ad-media" src={ad.image} alt={ad.title} loading="lazy" />
-                ) : null}
-                <div className="ad-body">
-                  <h3>{ad.title}</h3>
-                  {ad.subtitle && <p>{ad.subtitle}</p>}
-                  {href && <Button href={href} variant={b.theme === 'dark' ? 'light' : 'dark'} className="btn--sm">{ad.cta || 'Découvrir'}</Button>}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ───────── Vidéo ───────── */
 function VideoBlock({ b }) {
   const src = safeMedia(b.videoUrl);
@@ -353,137 +379,91 @@ function VideoBlock({ b }) {
   );
 }
 
-/* ───────── Chapitre de gamme ───────── */
-function Chapter({ b }) {
-  const { site } = useSite();
-  const shop = useShop();
-  const id = /^[a-z0-9-]{1,40}$/.test(b.anchor || '') ? b.anchor : undefined;
-  const wa = (message) => whatsappLink(site, message);
+/* ───────── Bandeau de réassurance ───────── */
+const TRUST_ICON = { truck: IconTruck, shield: IconShield, chat: IconChat, leaf: IconLeaf2, doc: IconDoc, lock: IconLock, pin: IconPin, mail: IconMail };
 
-  // Produit phare : si une fiche de la boutique est liée, elle fait foi (nom, photo, composition, prix).
-  const linked = b.featuredSlug ? shop?.products.find((p) => p.slug === b.featuredSlug && p.status !== 'hidden') : null;
-  const feat = {
-    name: linked?.name || b.featuredName,
-    photo: linked ? linked.image : b.featuredPhoto,
-    packshot: linked ? linked.packshot : b.featuredPackshot,
-    composition: linked?.composition?.length ? linked.composition : b.featuredComposition || [],
-    price: linked ? (linked.price != null ? `${formatPrice(linked.price)} FCFA` : '') : b.featuredPrice,
-    unit: linked ? linked.unit : b.featuredUnit,
-    onRequest: linked ? isPriceOnRequest(linked) : false,
-    href: linked ? productUrl(linked) : '/boutique/',
-  };
+function Trust({ b }) {
   return (
-    <section id={id} className="chapter">
-      <div className="wrap stack" style={{ gap: 48 }}>
-        <div className="chapter-head">
-          <div className="stack" style={{ gap: 14 }}>
-            <span className="eyebrow nv-r">{b.chapter}</span>
-            <h2 className="h2 nv-r">{b.title}</h2>
-          </div>
-          <p className="p p--sm nv-r" style={{ lineHeight: 1.85 }}>{b.intro}</p>
-        </div>
-
-        {b.featured && (
-          <div className="featured">
-            {feat.photo ? (
-              feat.packshot ? (
-                <div className="featured-logo featured-pack nv-u"><img src={feat.photo} alt={feat.name} /></div>
-              ) : (
-                <Frame src={feat.photo} alt={feat.name} ratio="1 / 1" />
-              )
-            ) : (
-              <div className="featured-logo nv-u"><img src="/assets/logo.png" alt="Nature et Vie" /></div>
-            )}
-            <div className="stack nv-r" style={{ gap: 20 }}>
-              <span className="eyebrow" style={{ letterSpacing: '0.3em' }}>Produit phare</span>
-              <h3>{feat.name}</h3>
-              {feat.composition.map((c, i) => (
-                <p className="p p--xs" key={i}><span style={{ fontWeight: 500 }}>{c.title} :</span> {c.text}</p>
-              ))}
-              {feat.price && <p className="price">{feat.price} <small>{feat.unit}</small></p>}
-              {!feat.price && feat.onRequest && <p className="price price--ask">Prix communiqué par un conseiller</p>}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>
-                <Button href={wa(`Bonjour, je souhaite un conseil sur ${feat.name}.`)} variant="solid">Demander conseil</Button>
-                <Button href={feat.href} variant="dark" className="btn--sm">{linked ? 'Voir la fiche' : 'Commander'}</Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {b.items?.length > 0 ? (
-          <div className="product-grid">
-            {b.items.map((p, i) => (<ProductCard produit={p} delay={i % 3} key={i} />))}
-          </div>
-        ) : (
-          b.selection && (
-            <div className={`showcase${b.flip ? ' showcase--flip' : ''}`}>
-              {b.selectionPhoto && (
-                <div className="showcase-photo">
-                  <Frame src={b.selectionPhoto} alt={b.selectionAlt} ratio="4 / 3" position={b.selectionPosition} zoom />
-                </div>
-              )}
-              <div className="showcase-text nv-r">
-                <p>{b.selection}</p>
-                <Button href={wa(b.selectionMessage)} variant="dark" className="btn--sm">Recevoir la sélection</Button>
-              </div>
-            </div>
-          )
-        )}
-      </div>
+    <section className={`trust ${sectionClass(b).replace('section', 'trust-section')}`}>
+      <ul className="wrap trust-list">
+        {(b.items || []).map((it, i) => {
+          const I = TRUST_ICON[it.icon] || IconShield;
+          return (
+            <li key={i} className={`trust-item nv-r${stagger(i)}`}>
+              <span className="trust-icon"><I size={26} /></span>
+              <span className="trust-copy"><strong>{it.title}</strong>{it.text && <small>{it.text}</small>}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
 
-/* ───────── Contact ───────── */
-function ContactBlock({ b }) {
+/* ───────── Produits de la boutique ───────── */
+const foldText = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+
+function ProductsBlock({ b }) {
   const { site } = useSite();
-  const meet = site.meetUrl || '/contact/';
+  const shop = useShop();
+  const limit = Math.max(1, Number(b.limit) || 4);
+  const list = (shop?.products || [])
+    .filter((p) => p.status !== 'hidden' && (!b.gamme || foldText(p.category) === foldText(b.gamme)))
+    .sort((a, c) => (a.status === 'available' ? 0 : 1) - (c.status === 'available' ? 0 : 1))
+    .slice(0, limit);
+  if (!list.length) return null;
   return (
-    <section className="section" style={{ paddingBlock: 'clamp(72px, 9vw, 130px)' }}>
-      <div className="wrap contact-wrap">
-        <div className="contact-info nv-r">
-          <p className="lead" style={{ margin: 0, textAlign: 'left', maxWidth: 'none', fontSize: 'clamp(24px, 2.4vw, 30px)', lineHeight: 1.45 }}>{b.lead}</p>
-          <div className="contact-block">
-            <h2>WhatsApp</h2>
-            <p>{site.whatsappDisplay}</p>
-            {hasWhatsapp(site) ? (
-              <a className="link-gold" href={whatsappLink(site)} target="_blank" rel="noopener noreferrer">Écrire maintenant</a>
-            ) : (
-              <a className="link-gold" href="#msg">Écrire maintenant</a>
-            )}
-          </div>
-          <div className="contact-block">
-            <h2>Rendez-vous en visio</h2>
-            <p>Un échange privé sur Google Meet avec un conseiller.</p>
-            <a className="link-gold" href={meet} {...(site.meetUrl ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>Réserver un créneau</a>
-          </div>
-          <div className="contact-block">
-            <h2>Nous rendre visite</h2>
-            <p>{site.address}</p>
-            <p style={{ fontSize: 14, color: 'var(--text-soft)' }}>{site.city}, {site.country}</p>
-            {site.hours && <p style={{ fontSize: 14, color: 'var(--text-soft)' }}>{site.hours}</p>}
-            {site.email && <p style={{ fontSize: 14 }}><a href={`mailto:${site.email}`}>{site.email}</a></p>}
-          </div>
+    <section className={sectionClass(b)}>
+      <div className="wrap stack" style={{ gap: 44 }}>
+        <SectionTitle label={b.label} title={b.title} />
+        {b.intro && <p className="p p--sm nv-r" style={{ textAlign: 'center', maxWidth: 640, margin: '-16px auto 0' }}>{b.intro}</p>}
+        <div className="shop-grid">
+          {list.map((p) => (<ProductCard key={p.id} product={p} />))}
         </div>
-        <div className="nv-r nv-o1" style={{ flex: '1.3 1 420px', display: 'flex' }}>
-          <ContactForm />
-        </div>
+        <CenterButton b={b} site={site} />
       </div>
     </section>
   );
+}
+/* ───────── Contact ───────── */
+// La mise en page est dans components/contact/ContactPage.js.
+// Si aucun bandeau d'ouverture ne précède le bloc, il affiche son propre en-tête et son bandeau titre.
+function ContactBlock({ b, standalone }) {
+  return <ContactPage b={b} standalone={standalone} />;
 }
 
 const RENDERERS = {
   hero: Hero, split: Split, grid: Grid, text: TextBlock, quote: Quote, tags: Tags, cta: CtaBlock,
-  ads: Ads, video: VideoBlock, chapter: Chapter, contact: ContactBlock,
+  video: VideoBlock, trust: Trust, products: ProductsBlock, contact: ContactBlock,
 };
+// Police propre à une section : on redéfinit les variables de police pour ce bloc seulement.
+// Sans choix particulier, aucune enveloppe n'est ajoutée.
+function FontScope({ titleFont, textFont, children }) {
+  const hasTitle = Boolean(titleFont && TITLE_FONTS[titleFont]);
+  const hasText = Boolean(textFont && TEXT_FONTS[textFont]);
+  useEffect(() => {
+    if (hasTitle) loadFont('title', titleFont);
+    if (hasText) loadFont('text', textFont);
+  }, [hasTitle, hasText, titleFont, textFont]);
+  if (!hasTitle && !hasText) return children;
+  const style = {};
+  if (hasTitle) style['--serif'] = titleFamily(titleFont);
+  if (hasText) style['--sans'] = textFamily(textFont);
+  return <div className="font-scope" style={style}>{children}</div>;
+}
 
 export function BlockList({ blocks, slug }) {
+  const hasHero = blocks.some((x) => x.type === 'hero');
   return (
     <>
       {blocks.map((b) => {
         const Component = RENDERERS[b.type];
-        return Component ? <Component key={b.id} b={b} slug={slug} /> : null;
+        if (!Component) return null;
+        return (
+          <FontScope key={b.id} titleFont={b.titleFont} textFont={b.textFont}>
+            <Component b={b} slug={slug} standalone={!hasHero} />
+          </FontScope>
+        );
       })}
     </>
   );

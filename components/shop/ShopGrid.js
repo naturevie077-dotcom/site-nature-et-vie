@@ -1,76 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatPrice, isBuyable, isPriceOnRequest, orderMessage, productUrl } from '@/lib/catalog';
-import { whatsappLink } from '@/lib/site';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { formatPrice, isBuyable, isPriceOnRequest, orderMessage, productUrl, searchProducts } from '@/lib/catalog';
+import { GAMMES, gammeSlug, whatsappLink } from '@/lib/site';
 import { useSite } from '../SiteProvider';
+import ProductCard, { Visual } from './ProductCard';
 import { useShop } from './ShopProvider';
-
-const HOVER_DELAY = 1800; // le survol prolongé ouvre l'aperçu après ~2 secondes
-
-function Visual({ product }) {
-  return product.image ? (
-    <img className={`pcard-img${product.packshot ? ' pcard-img--pack' : ''}`} src={product.image} alt={product.name} loading="lazy" />
-  ) : (
-    <span className="pcard-logo"><img src="/assets/logo.png" alt={product.name} /></span>
-  );
-}
-
-function ProductCard({ product, onPreview }) {
-  const timer = useRef(null);
-  const node = useRef(null);
-  const soon = product.status === 'soon';
-  const stop = () => { clearTimeout(timer.current); timer.current = null; };
-
-  const start = () => {
-    if (soon || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    stop();
-    timer.current = setTimeout(() => {
-      const r = node.current?.getBoundingClientRect();
-      onPreview(product, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
-    }, HOVER_DELAY);
-  };
-  useEffect(() => stop, []);
-
-  const body = (
-    <>
-      <div className="pcard-media">
-        <Visual product={product} />
-        {soon && <span className="pcard-soon">Prochainement</span>}
-      </div>
-      <div className="pcard-body">
-        <span className="pcard-cat">{product.category}</span>
-        <h3 className="pcard-name">{product.name}</h3>
-        {product.details.length > 0 && (
-          <ul className="pcard-details">
-            {product.details.slice(0, 5).map((d, i) => (<li key={i}>{d}</li>))}
-          </ul>
-        )}
-        {soon && <p className="pcard-details pcard-details--soon">{product.tagline}</p>}
-        {product.price != null && (
-          <div className="pcard-price">
-            <span className="pcard-rule" aria-hidden="true" />
-            <span><strong>{formatPrice(product.price)}</strong> FCFA{product.unit ? <small> · {product.unit}</small> : null}</span>
-          </div>
-        )}
-        {isPriceOnRequest(product) && (
-          <div className="pcard-price">
-            <span className="pcard-rule" aria-hidden="true" />
-            <span className="pcard-ask">Prix sur demande{product.unit ? <small> · {product.unit}</small> : null}</span>
-          </div>
-        )}
-      </div>
-    </>
-  );
-
-  if (soon) return <article className="pcard pcard--soon">{body}</article>;
-  return (
-    <article ref={node} className="pcard" onMouseEnter={start} onMouseLeave={stop} onFocus={stop}>
-      <Link href={productUrl(product)} className="pcard-link" onClick={stop}>{body}</Link>
-    </article>
-  );
-}
 
 // Aperçu élargi, ouvert par un survol prolongé (ordinateur uniquement).
 function QuickView({ product, anchor, onClose }) {
@@ -99,8 +36,8 @@ function QuickView({ product, anchor, onClose }) {
           anchor
             ? {
                 // Centré sur le produit survolé, sans jamais sortir de l'écran.
-                left: `clamp(calc(min(450px, 46vw) + 12px), ${Math.round(anchor.x)}px, calc(100vw - min(450px, 46vw) - 12px))`,
-                top: `clamp(44vh, ${Math.round(anchor.y)}px, 56vh)`,
+                left: `clamp(calc(min(380px, 46vw) + 12px), ${Math.round(anchor.x)}px, calc(100vw - min(380px, 46vw) - 12px))`,
+                top: `clamp(40vh, ${Math.round(anchor.y)}px, 60vh)`,
               }
             : undefined
         }
@@ -112,7 +49,10 @@ function QuickView({ product, anchor, onClose }) {
           <h3 className="qv-name">{product.name}</h3>
           {product.tagline && <p className="qv-tagline">{product.tagline}</p>}
           {product.price != null && (
-            <p className="qv-price"><strong>{formatPrice(product.price)}</strong> FCFA{product.unit ? <small> · {product.unit}</small> : null}</p>
+            <p className="qv-price">
+              {product.promo && <span className="price-old">{formatPrice(product.listPrice)} FCFA</span>}
+              <strong>{formatPrice(product.price)}</strong> FCFA{product.unit ? <small> · {product.unit}</small> : null}
+            </p>
           )}
           {isPriceOnRequest(product) && <p className="qv-price">Prix communiqué par un conseiller{product.unit ? <small> · {product.unit}</small> : null}</p>}
           {product.details.length > 0 && (
@@ -122,7 +62,7 @@ function QuickView({ product, anchor, onClose }) {
           )}
           {product.origin && <p className="qv-origin">{product.origin}</p>}
           <div className="qv-actions">
-            <Link href={productUrl(product)} className="btn btn--solid btn--sm">Voir la fiche</Link>
+            <Link href={productUrl(product)} className="btn btn--solid btn--sm" onClick={onClose}>Voir la fiche</Link>
             {buyable && (
               <button type="button" className="btn btn--dark btn--sm" onClick={() => { shop.add(product.id); onClose(); }}>Ajouter au panier</button>
             )}
@@ -134,27 +74,81 @@ function QuickView({ product, anchor, onClose }) {
   );
 }
 
+const SORTS = [
+  ['pertinence', 'Pertinence'],
+  ['prix-asc', 'Prix croissant'],
+  ['prix-desc', 'Prix décroissant'],
+  ['nom', 'Nom (A à Z)'],
+];
+const priceOf = (p) => (p.price == null ? Number.POSITIVE_INFINITY : p.price);
+
+// Catalogue : filtres par gamme, recherche (?q=) et tri. La gamme se choisit aussi par l'adresse (?gamme=tisanes).
 export default function ShopGrid() {
   const { products } = useShop();
-  const [category, setCategory] = useState('Tous');
+  const params = useSearchParams();
+  const gamme = params.get('gamme') || '';
+  const q = (params.get('q') || '').trim();
+  const [sort, setSort] = useState('pertinence');
   const [preview, setPreview] = useState(null); // { product, anchor }
 
-  const visible = products.filter((p) => p.status !== 'hidden');
-  const categories = useMemo(() => ['Tous', ...Array.from(new Set(visible.map((p) => p.category).filter(Boolean)))], [visible]);
-  const shown = category === 'Tous' ? visible : visible.filter((p) => p.category === category);
+  const visible = useMemo(() => products.filter((p) => p.status !== 'hidden'), [products]);
+
+  // Gammes proposées : celles de la maison, puis les éventuelles gammes ajoutées dans l'administration.
+  const filters = useMemo(() => {
+    const known = GAMMES.map((g) => ({ slug: g.slug, label: g.label }));
+    const extra = [...new Set(visible.map((p) => p.category).filter(Boolean))]
+      .filter((c) => !known.some((k) => k.slug === gammeSlug(c)))
+      .map((c) => ({ slug: gammeSlug(c), label: c }));
+    return [...known, ...extra].filter((f) => visible.some((p) => gammeSlug(p.category) === f.slug));
+  }, [visible]);
+
+  const shown = useMemo(() => {
+    let list = q ? searchProducts(visible, q) : visible;
+    if (gamme) list = list.filter((p) => gammeSlug(p.category) === gamme);
+    const sorted = [...list];
+    if (sort === 'prix-asc') sorted.sort((a, b) => priceOf(a) - priceOf(b));
+    else if (sort === 'prix-desc') sorted.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+    else if (sort === 'nom') sorted.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    else if (!q) sorted.sort((a, b) => (a.status === 'available' ? 0 : 1) - (b.status === 'available' ? 0 : 1));
+    return sorted;
+  }, [visible, q, gamme, sort]);
+
+  const current = filters.find((f) => f.slug === gamme);
+  const href = (slug) => (slug ? `/boutique/?gamme=${slug}` : '/boutique/');
 
   return (
-    <div className="stack" style={{ gap: 48 }}>
-      {categories.length > 2 && (
+    <div className="stack" style={{ gap: 32 }}>
+      <div className="shop-bar">
         <div className="shop-filters" role="group" aria-label="Filtrer par gamme">
-          {categories.map((c) => (
-            <button key={c} type="button" className={`shop-filter${c === category ? ' is-active' : ''}`} aria-pressed={c === category} onClick={() => setCategory(c)}>{c}</button>
+          <Link href="/boutique/" className={`shop-filter${!gamme ? ' is-active' : ''}`} aria-current={!gamme ? 'true' : undefined}>Tous les produits</Link>
+          {filters.map((f) => (
+            <Link key={f.slug} href={href(f.slug)} className={`shop-filter${f.slug === gamme ? ' is-active' : ''}`} aria-current={f.slug === gamme ? 'true' : undefined}>{f.label}</Link>
           ))}
         </div>
-      )}
-      <div className="shop-grid">
-        {shown.map((p) => (<ProductCard key={p.id} product={p} onPreview={(product, anchor) => setPreview({ product, anchor })} />))}
+        <label className="shop-sort">
+          <span>Trier par</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            {SORTS.map(([v, l]) => (<option key={v} value={v}>{l}</option>))}
+          </select>
+        </label>
       </div>
+
+      <p className="shop-count" role="status" aria-live="polite">
+        {q ? <>Résultats pour « {q} » : </> : current ? <>{current.label} : </> : null}
+        {shown.length} produit{shown.length > 1 ? 's' : ''}
+        {(q || gamme) && <Link href="/boutique/" className="shop-reset">Tout afficher</Link>}
+      </p>
+
+      {shown.length === 0 ? (
+        <div className="shop-empty">
+          <p>Aucun produit ne correspond à votre recherche.</p>
+          <Link href="/boutique/" className="btn btn--dark btn--sm">Voir tous les produits</Link>
+        </div>
+      ) : (
+        <div className="shop-grid">
+          {shown.map((p) => (<ProductCard key={p.id} product={p} onPreview={(product, anchor) => setPreview({ product, anchor })} />))}
+        </div>
+      )}
       {preview && <QuickView product={preview.product} anchor={preview.anchor} onClose={() => setPreview(null)} />}
     </div>
   );

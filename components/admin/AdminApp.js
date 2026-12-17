@@ -164,7 +164,13 @@ export default function AdminApp() {
     if (!sb) return setPhase('config');
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return setPhase('login');
+    await sb.auth.refreshSession();
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== 'aal2') {
+      // Aucun appareil de validation valide (par exemple supprimé) : on en enregistre un nouveau.
+      const { data: list } = await sb.auth.mfa.listFactors();
+      if (!list?.totp?.length) return setPhase('mfa-enroll');
+    }
     if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') return setPhase('mfa-verify');
     if (aal?.currentLevel !== 'aal2') return setPhase('mfa-enroll');
     const { data: row } = await sb.from('admins').select('user_id').maybeSingle();

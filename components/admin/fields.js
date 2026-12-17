@@ -7,6 +7,10 @@ const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'video/m
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 const MAX_BYTES = 50 * 1024 * 1024;
 
+// crypto.randomUUID() exige un contexte sécurisé (https, ou localhost) : indisponible par
+// exemple sur un accès au site par adresse IP locale en http. Repli toujours disponible.
+const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
+
 const ORIGINALS = [
   ['/assets/foret.jpg', 'Forêt tropicale'],
   ['/assets/direction.jpg', 'La Direction'],
@@ -46,7 +50,7 @@ export function MediaLibrary({ onPick, accept = 'all' }) {
       if (!ALLOWED.includes(file.type)) { setMessage(`« ${file.name} » : format refusé (JPG, PNG, WebP, AVIF, MP4 ou WebM uniquement).`); continue; }
       if (file.size > MAX_BYTES) { setMessage(`« ${file.name} » dépasse 50 Mo.`); continue; }
       // Le nom d'origine n'est jamais réutilisé : nom aléatoire + extension déduite du type réel.
-      const name = `${crypto.randomUUID()}.${EXT[file.type]}`;
+      const name = `${uid()}.${EXT[file.type]}`;
       const { error } = await sb.storage.from('media').upload(name, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
       if (error) setMessage(`Échec de l'envoi de « ${file.name} ».`);
     }

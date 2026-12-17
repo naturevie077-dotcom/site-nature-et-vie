@@ -2,10 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { formatPrice, orderMessage, productUrl } from '@/lib/catalog';
+import { formatPrice, productUrl } from '@/lib/catalog';
 import { ONLINE_PAYMENT_ENABLED, startCheckout } from '@/lib/checkout';
-import { whatsappLink } from '@/lib/site';
-import { useSite } from '../SiteProvider';
 import { useShop } from './ShopProvider';
 
 export function Thumb({ product, size = 72 }) {
@@ -21,7 +19,6 @@ export function Thumb({ product, size = 72 }) {
 // Panneau latéral du panier.
 export default function CartDrawer() {
   const { items, total, open, setOpen, setQty, remove } = useShop();
-  const { site } = useSite();
   const closeRef = useRef(null);
   const [error, setError] = useState('');
 
@@ -34,9 +31,6 @@ export default function CartDrawer() {
   }, [open, setOpen]);
 
   if (!open) return null;
-
-  const wa = whatsappLink(site, orderMessage(items));
-  const waProps = wa.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
   async function pay() {
     setError('');
@@ -86,8 +80,8 @@ export default function CartDrawer() {
 
             <footer className="drawer-foot">
               <div className="drawer-total"><span>Total</span><strong>{formatPrice(total)} FCFA</strong></div>
-              <p className="drawer-note">Livraison et paiement sont confirmés avec un conseiller.</p>
-              <a className="btn btn--solid drawer-cta" href={wa} {...waProps}>Commander sur WhatsApp</a>
+              <p className="drawer-note">Livraison et règlement sont confirmés avec un conseiller.</p>
+              <Link className="btn btn--solid drawer-cta" href="/commande/" onClick={() => setOpen(false)}>Commander</Link>
               {ONLINE_PAYMENT_ENABLED && (
                 <button type="button" className="btn btn--dark drawer-cta" onClick={pay}>Passer au paiement</button>
               )}

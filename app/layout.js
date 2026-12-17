@@ -1,14 +1,23 @@
 import './globals.css';
+import './chrome.css';
+import Chrome from '@/components/chrome/Chrome';
 import SiteProvider from '@/components/SiteProvider';
 import ShopProvider from '@/components/shop/ShopProvider';
+import AdPopup from '@/components/AdPopup';
+import ScrollFx from '@/components/ScrollFx';
+import { SITE_URL, jsonLd, organizationLd } from '@/lib/seo';
 
 export const metadata = {
+  ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
   title: {
     default: 'Nature et Vie — La nature, à l’état d’excellence',
     template: '%s — Nature et Vie',
   },
   description:
     'Nature et Vie Group, Abidjan : compléments alimentaires, tisanes, cafés nutritifs et solutions naturelles sélectionnés avec exigence, accompagnés d’un conseil personnalisé.',
+  applicationName: 'Nature et Vie',
+  openGraph: { type: 'website', locale: 'fr_CI', siteName: 'Nature et Vie', images: [{ url: '/assets/foret.jpg' }] },
+  twitter: { card: 'summary_large_image' },
   icons: { icon: '/assets/logo.png' },
 };
 
@@ -30,8 +39,12 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        {/* Données structurées (schema.org) : identité de l'entreprise pour les moteurs et les assistants IA */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationLd()) }} />
         <SiteProvider>
-          <ShopProvider>{children}</ShopProvider>
+          <ShopProvider><Chrome>{children}</Chrome></ShopProvider>
+          <AdPopup />
+          <ScrollFx />
         </SiteProvider>
       </body>
     </html>

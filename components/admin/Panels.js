@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { cleanSite, cleanTheme, flattenSite, SITE_FIELDS, THEME_DEFAULTS, THEME_FIELDS } from '@/lib/blocks';
+import { loadFont, textFamily, TEXT_FONT_OPTIONS, titleFamily, TITLE_FONT_OPTIONS } from '@/lib/fonts';
 import { safeMedia, safeUrl, text } from '@/lib/safe';
 import { defaultSite } from '@/lib/site';
 import { getSupabase } from '@/lib/supabase';
@@ -16,7 +17,8 @@ const AD_FIELDS = [
   { key: 'subtitle', label: 'Sous-titre', type: 'text' },
   { key: 'image_url', label: 'Affiche (image)', type: 'image' },
   { key: 'video_url', label: 'Vidéo (facultatif)', type: 'video' },
-  { key: 'link_url', label: 'Lien du bouton', type: 'url', hint: 'Adresse (https://…), page du site (/nos-gammes/) ou « whatsapp:Votre message ».' },
+  { key: 'link_url', label: 'Lien du bouton', type: 'url', hint: 'Adresse (https://…), page du site (/nos-gammes/) ou « whatsapp:Votre message ». Laissez vide pour utiliser automatiquement la fiche du produit lié ci-dessous.' },
+  { key: 'product_slug', label: 'Produit lié (facultatif)', type: 'text', hint: 'Adresse du produit (ex. lion-power) : si le lien du bouton est vide, le bouton mène à sa fiche — où la promotion du produit s’affiche.' },
   { key: 'cta_label', label: 'Texte du bouton', type: 'text' },
   { key: 'active', label: 'Publicité active', type: 'bool' },
 ];
@@ -51,6 +53,7 @@ export function AdsPanel() {
       image_url: safeMedia(edit.image_url) || null,
       video_url: safeMedia(edit.video_url) || null,
       link_url: safeUrl(edit.link_url) || null,
+      product_slug: /^[a-z0-9-]{1,60}$/.test((edit.product_slug || '').trim()) ? edit.product_slug.trim() : null,
       cta_label: text(edit.cta_label, 60).trim() || null,
       active: edit.active === true,
       position: Number.isFinite(Number(edit.position)) ? Math.trunc(Number(edit.position)) : 0,
@@ -75,7 +78,7 @@ export function AdsPanel() {
     load();
   }
 
-  const open = (ad) => setEdit(ad ? { ...ad, starts_local: toLocal(ad.starts_at), ends_local: toLocal(ad.ends_at) } : { title: '', subtitle: '', image_url: '', video_url: '', link_url: '', cta_label: 'Découvrir', active: true, position: (ads?.length || 0) + 1, starts_local: '', ends_local: '' });
+  const open = (ad) => setEdit(ad ? { ...ad, starts_local: toLocal(ad.starts_at), ends_local: toLocal(ad.ends_at) } : { title: '', subtitle: '', image_url: '', video_url: '', link_url: '', product_slug: '', cta_label: 'Découvrir', active: true, position: (ads?.length || 0) + 1, starts_local: '', ends_local: '' });
 
   return (
     <div>
@@ -83,7 +86,7 @@ export function AdsPanel() {
         <h2>Publicités et affiches</h2>
         {!edit && <button className="ad-btn ad-btn--primary" onClick={() => open(null)}>+ Nouvelle publicité</button>}
       </div>
-      <p className="ad-muted">Les publicités actives s’affichent dans la section « À la une » de la page d’accueil. Vous pouvez programmer des dates de début et de fin.</p>
+      <p className="ad-muted">Les publicités actives s’affichent dans une petite fenêtre flottante, en bas à droite du site : elle suit le défilement et le visiteur peut la fermer. Vous pouvez programmer des dates de début et de fin.</p>
       <Msg m={msg} />
 
       {edit ? (
@@ -155,10 +158,16 @@ export function AppearancePanel() {
     })();
   }, []);
 
+  useEffect(() => {
+    if (!theme) return;
+    loadFont('title', theme.fontTitle);
+    loadFont('text', theme.fontText);
+  }, [theme]);
+
   async function save() {
     const sb = await getSupabase();
     const { error } = await sb.from('settings').upsert({ key: 'theme', value: cleanTheme(theme) });
-    setMsg(error ? SAVE_ERROR : { ok: true, text: 'Couleurs enregistrées. Elles s’appliquent à tout le site.' });
+    setMsg(error ? SAVE_ERROR : { ok: true, text: 'Couleurs et polices enregistrées. Elles s’appliquent à tout le site.' });
   }
 
   if (!theme) return <p className="ad-muted">Chargement…</p>;
@@ -171,7 +180,7 @@ export function AppearancePanel() {
   return (
     <div>
       <div className="ad-head"><h2>Apparence</h2></div>
-      <p className="ad-muted">Les polices et les espacements restent protégés pour conserver l’allure luxe du site. Seules les couleurs de la charte se modifient.</p>
+      <p className="ad-muted">Les couleurs et les polices se modifient ici ; les espacements restent protégés pour conserver l’allure luxe du site.</p>
       <Msg m={msg} />
       <div className="ad-colors">
         {THEME_FIELDS.map(([key, label]) => (
@@ -185,13 +194,31 @@ export function AppearancePanel() {
         ))}
       </div>
       <div className="ad-card">
+        <h3>Polices du site</h3>
+        <p className="ad-muted">Ces polices s’appliquent à tout le site. Pour changer la police d’une seule section, ouvrez-la dans « Pages du site » : elle a ses propres choix de police.</p>
+        <label className="ad-field">Police des titres
+          <select value={theme.fontTitle} onChange={(e) => setTheme({ ...theme, fontTitle: e.target.value })}>
+            {TITLE_FONT_OPTIONS.map(([k, l]) => (<option key={k} value={k}>{l}</option>))}
+          </select>
+        </label>
+        <label className="ad-field">Police des textes
+          <select value={theme.fontText} onChange={(e) => setTheme({ ...theme, fontText: e.target.value })}>
+            {TEXT_FONT_OPTIONS.map(([k, l]) => (<option key={k} value={k}>{l}</option>))}
+          </select>
+        </label>
+        <div className="ad-fontpreview" style={{ '--serif': titleFamily(theme.fontTitle), '--sans': textFamily(theme.fontText) }}>
+          <span className="ad-fontpreview-title">Quand la nature inspire l’excellence</span>
+          <span className="ad-fontpreview-text">Des solutions naturelles, choisies avec exigence et présentées avec transparence : composition, origine et prix.</span>
+        </div>
+      </div>
+      <div className="ad-card">
         <h3>Lisibilité</h3>
         {checks.map(([label, ratio]) => (
           <p key={label} className={ratio >= 4.5 ? 'ad-ok' : 'ad-error'}>{ratio >= 4.5 ? '✓' : '⚠'} {label} : contraste {ratio.toFixed(1)}:1 {ratio >= 4.5 ? '' : '(inférieur à 4,5:1, difficile à lire)'}</p>
         ))}
       </div>
       <div className="ad-row">
-        <button className="ad-btn ad-btn--primary" onClick={save}>Enregistrer les couleurs</button>
+        <button className="ad-btn ad-btn--primary" onClick={save}>Enregistrer couleurs et polices</button>
         <button className="ad-btn" onClick={() => setTheme({ ...THEME_DEFAULTS })}>Couleurs d’origine</button>
       </div>
     </div>
@@ -310,22 +337,84 @@ export function SecurityPanel({ user, onLogout }) {
   );
 }
 
-/* ───────── Boutique (prochaine étape) ───────── */
-export function ShopPanel() {
+/* ───────── Messages reçus par le formulaire de contact ───────── */
+export function MessagesPanel() {
+  const [rows, setRows] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [open, setOpen] = useState(null);
+
+  const load = useCallback(async () => {
+    const sb = await getSupabase();
+    const { data, error } = await sb.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200);
+    if (error) {
+      setMsg({ ok: false, text: "Impossible de lire les messages. Vérifiez que supabase/messages.sql a bien été exécuté." });
+      setRows([]);
+      return;
+    }
+    setRows(data || []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function toggleRead(m) {
+    const sb = await getSupabase();
+    const { error } = await sb.from('contact_messages').update({ read: !m.read }).eq('id', m.id);
+    if (error) return setMsg(SAVE_ERROR);
+    load();
+  }
+  async function remove(m) {
+    if (!window.confirm(`Supprimer le message de ${m.name} ?`)) return;
+    const sb = await getSupabase();
+    const { error } = await sb.from('contact_messages').delete().eq('id', m.id);
+    if (error) return setMsg(SAVE_ERROR);
+    load();
+  }
+
+  const unread = (rows || []).filter((r) => !r.read).length;
+
   return (
     <div>
-      <div className="ad-head"><h2>Boutique</h2></div>
-      <div className="ad-card">
-        <p><span className="ad-badge ad-badge--warn">Prochaine étape</span></p>
-        <p>La gestion de la boutique viendra s’ajouter ici, dans le même espace sécurisé :</p>
-        <ul className="ad-bullets">
-          <li>catalogue des produits (photos, composition, prix, stock) ;</li>
-          <li>commandes et suivi des livraisons ;</li>
-          <li>paiements Mobile Money et cartes, avec confirmation automatique ;</li>
-          <li>clients et statistiques de ventes.</li>
-        </ul>
-        <p className="ad-muted">En attendant, les produits des gammes se modifient dans <strong>Pages du site › Nos gammes</strong> (sections « Chapitre de gamme »).</p>
+      <div className="ad-head">
+        <h2>Messages{unread > 0 ? ` (${unread} non lu${unread > 1 ? 's' : ''})` : ''}</h2>
+        <button className="ad-btn" onClick={load}>Actualiser</button>
       </div>
+      <p className="ad-muted">Messages envoyés par le formulaire de contact du site. Vous pouvez répondre directement par e-mail ou par téléphone.</p>
+      <Msg m={msg} />
+      {rows === null ? <p className="ad-muted">Chargement…</p> : rows.length === 0 ? (
+        <p className="ad-muted">Aucun message pour le moment.</p>
+      ) : (
+        <div className="ad-list-rows">
+          {rows.map((m) => {
+            const isOpen = open === m.id;
+            const subject = encodeURIComponent(`Re: ${m.subject || 'Votre message'}`);
+            return (
+              <article className={`ad-row-card ad-msg${m.read ? '' : ' is-unread'}`} key={m.id}>
+                <button type="button" className="ad-msg-head" onClick={() => { setOpen(isOpen ? null : m.id); if (!m.read && !isOpen) toggleRead(m); }} aria-expanded={isOpen}>
+                  <strong>{m.name}</strong>
+                  <span className="ad-muted">{m.subject}</span>
+                  <small className="ad-muted">{new Date(m.created_at).toLocaleString('fr-FR')}</small>
+                  {!m.read && <span className="ad-badge ad-badge--warn">Nouveau</span>}
+                </button>
+                {isOpen && (
+                  <div className="ad-msg-body">
+                    <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{m.message}</p>
+                    <p className="ad-muted">
+                      {m.email && <>E-mail : <a href={`mailto:${m.email}?subject=${subject}`}>{m.email}</a> · </>}
+                      {m.phone && <>Téléphone : {m.phone} · </>}
+                      {m.city && <>Ville : {m.city}</>}
+                    </p>
+                    <div className="ad-row">
+                      {m.email && <a className="ad-btn ad-btn--primary" href={`mailto:${m.email}?subject=${subject}`}>Répondre par e-mail</a>}
+                      <button className="ad-btn" onClick={() => toggleRead(m)}>{m.read ? 'Marquer comme non lu' : 'Marquer comme lu'}</button>
+                      <button className="ad-btn ad-btn--danger" onClick={() => remove(m)}>Supprimer</button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
+

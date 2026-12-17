@@ -1,12 +1,22 @@
-# Nature et Vie — configuration Apache (LWS)
+# Nature et Vie — configuration Apache (Hostinger)
 
-# Redirection HTTP vers HTTPS
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # Adresse unique : naturetvie.com (sans www) mène à www.naturetvie.com, directement en HTTPS
+  RewriteCond %{HTTP_HOST} ^naturetvie\.com$ [NC]
+  RewriteRule ^(.*)$ https://www.naturetvie.com/$1 [L,R=301]
+
+  # Ancienne page « Nos gammes » : les gammes sont dans la boutique
+  RewriteRule ^nos-gammes/?$ /boutique/ [L,R=301]
+
+  # Redirection HTTP vers HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
+# (Paiement par carte plus tard : si l'agrégateur impose une fenêtre intégrée, « payment=() » ci-dessous
+#  devra devenir « payment=(self) » et son adresse sera ajoutée à la politique de contenu.)
 
 # Page 404 personnalisée (générée par l'export statique)
 ErrorDocument 404 /404.html

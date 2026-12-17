@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { BlockList } from '../blocks';
 import { BLOCKS, BLOCK_TYPES, newBlock, sanitizeBlocks } from '@/lib/blocks';
 import { defaultPages, PAGE_LIST } from '@/lib/defaultPages';
+import { CONTENT_PAGES } from '@/lib/pageContent';
 import { getSupabase } from '@/lib/supabase';
+import ContentEditor from './ContentEditor';
 import { Field } from './fields';
 
 export default function PageEditor() {
-  const [slug, setSlug] = useState('accueil');
+  const [slug, setSlug] = useState('home');
   const [blocks, setBlocks] = useState(null);
   const [state, setState] = useState({ hasDraft: false, hasPublished: false });
   const [dirty, setDirty] = useState(false);
@@ -18,7 +20,10 @@ export default function PageEditor() {
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const isContent = slug in CONTENT_PAGES;
+
   const load = useCallback(async (s) => {
+    if (s in CONTENT_PAGES) return;
     setBlocks(null);
     setMsg(null);
     const sb = await getSupabase();
@@ -105,13 +110,13 @@ export default function PageEditor() {
       <div className="ad-head">
         <h2>Pages du site</h2>
         <div className="ad-tabs" role="tablist" aria-label="Pages">
-          {PAGE_LIST.map(([s, label]) => (
+          {[...PAGE_LIST.map(([s, label]) => [s, label]), ...Object.entries(CONTENT_PAGES).map(([s, p]) => [s, p.label])].map(([s, label]) => (
             <button key={s} role="tab" aria-selected={slug === s} className={`ad-tab${slug === s ? ' is-active' : ''}`} onClick={() => changePage(s)}>{label}</button>
           ))}
         </div>
       </div>
 
-      {blocks === null ? <p className="ad-muted">Chargement…</p> : (
+      {isContent ? <ContentEditor key={slug} slug={slug} /> : blocks === null ? <p className="ad-muted">Chargement…</p> : (
         <>
           <div className="ad-toolbar">
             <span className={`ad-badge${dirty ? ' ad-badge--warn' : ''}`}>

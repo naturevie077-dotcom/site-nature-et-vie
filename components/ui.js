@@ -1,16 +1,38 @@
-import Link from 'next/link';
-import Header from './Header';
+'use client';
 
-// Décalage d'apparition progressif pour une liste (0 = aucun, puis 1 à 5).
-export const stagger = (i) => (i > 0 ? ` nv-o${Math.min(i, 5)}` : '');
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 // Bandeau de page : forêt + dégradé vert sombre, en-tête, libellé, titre, texte.
-export function PageHero({ active, label, title, text, image = '/assets/foret.jpg', imageAlt = '', position = 'center 50%', minHeight = 520, children }) {
+// `images` (facultatif, 2 visuels ou plus) fait défiler automatiquement le fond ;
+// le libellé, le titre et le texte restent fixes.
+export function PageHero({ active, label, title, text, image = '/assets/foret.jpg', imageAlt = '', position = 'center 50%', minHeight = 520, images, interval = 8, children }) {
+  const slides = Array.isArray(images) && images.length > 1 ? images : null;
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (!slides) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const ms = Math.max(4, Number(interval) || 8) * 1000;
+    const id = setInterval(() => setIndex((i) => (i + 1) % slides.length), ms);
+    return () => clearInterval(id);
+  }, [slides, interval]);
+
   return (
     <section className="hero" style={{ minHeight }}>
-      <img className="hero-bg nv-hero-img" src={image} alt={imageAlt} style={{ objectPosition: position }} />
+      {slides ? (
+        slides.map((s, i) => (
+          <img
+            key={i}
+            className={`hero-bg nv-hero-img hero-bg--rotate${i === index ? ' is-active' : ''}`}
+            src={s.image}
+            alt={s.imageAlt || ''}
+            style={{ objectPosition: s.imagePosition || position }}
+          />
+        ))
+      ) : (
+        <img className="hero-bg nv-hero-img" src={image} alt={imageAlt} style={{ objectPosition: position }} />
+      )}
       <div className="hero-shade" />
-      <Header active={active} />
       <div className="hero-body">
         <span className="eyebrow eyebrow--light nv-in nv-i1">{label}</span>
         <h1 className="nv-in nv-i2">{title}</h1>
@@ -74,17 +96,6 @@ export function Photo({ src, alt = '', caption, ratio = '4 / 5', wide = false, s
       aria-label={src ? undefined : caption}
     >
       {src ? <img src={src} alt={alt} loading="lazy" /> : caption}
-    </div>
-  );
-}
-
-export function ProductCard({ produit, delay = 0 }) {
-  return (
-    <div className={`product nv-r${stagger(delay)}`}>
-      <Photo src={produit.photo} alt={produit.nom} caption="[PHOTO PRODUIT]" />
-      <h3>{produit.nom}</h3>
-      <p className="comp">{produit.composition}</p>
-      <p className="price">{produit.prix} FCFA</p>
     </div>
   );
 }

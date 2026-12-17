@@ -1,12 +1,21 @@
-import PageView from '@/components/PageView';
-import { defaultPages } from '@/lib/defaultPages';
+import Link from 'next/link';
+import RedirectTo from '@/components/RedirectTo';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = {
+export const metadata = pageMeta({
   title: 'Nos gammes',
-  description:
-    'Compléments alimentaires, tisanes, cafés nutritifs et solutions innovantes : pour chaque produit, composition et prix affichés. SG9 Plus Advanced, 35 000 FCFA la boîte.',
-};
+  description: 'Les gammes Nature et Vie se trouvent dans la boutique.',
+  path: '/nos-gammes/',
+  noindex: true,
+});
 
+// Ancienne page : les gammes sont désormais dans la boutique.
 export default function NosGammes() {
-  return <PageView slug="nos-gammes" fallback={defaultPages['nos-gammes']} />;
+  return (
+    <main className="section" style={{ textAlign: 'center' }}>
+      <RedirectTo to="/boutique/" />
+      <p className="p">Les gammes se trouvent désormais dans la boutique.</p>
+      <Link href="/boutique/" className="btn btn--dark" style={{ marginTop: 20 }}>Aller à la boutique</Link>
+    </main>
+  );
 }

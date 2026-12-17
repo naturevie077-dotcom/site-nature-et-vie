@@ -5,6 +5,16 @@
 -- ET une session validée par le code à 2 étapes (aal2).
 -- ============================================================================
 
+-- 0. Droits de base sur le schéma public ------------------------------------
+-- Sans ça, Postgres refuse toute requête (« permission denied ») même avec les
+-- bonnes policies RLS ci-dessous : la RLS filtre les LIGNES, ce GRANT autorise
+-- d'abord le rôle à interroger la TABLE. Rejouer ce bloc ne casse rien.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+alter default privileges in schema public grant usage, select on sequences to anon, authenticated;
+
 -- 1. Administrateurs --------------------------------------------------------
 create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -71,6 +81,10 @@ create table if not exists public.ads (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Produit lié (ajouté ultérieurement) : si le lien du bouton est vide, le bouton
+-- « Découvrir » mène automatiquement à la fiche de ce produit.
+alter table public.ads add column if not exists product_slug text check (product_slug is null or product_slug ~ '^[a-z0-9-]{0,60}$');
 
 -- 5. Journal d'audit (qui a modifié quoi, et quand) -----------------------------
 create table if not exists public.audit_log (

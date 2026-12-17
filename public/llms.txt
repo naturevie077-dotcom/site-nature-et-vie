@@ -1,0 +1,35 @@
+# Nature et Vie
+
+> Nature et Vie Group est une entreprise d'Abidjan (Côte d'Ivoire) qui importe et vend des produits naturels de santé et de bien-être : compléments alimentaires, tisanes, cafés nutritifs et solutions naturelles innovantes. Boutique en ligne, entreprise fondée sur la foi chrétienne, positionnement premium, commande confirmée avec un conseiller (WhatsApp ou téléphone). RCCM CI-ABJ-03-2025-B13-04091.
+
+Les produits sont des compléments alimentaires et ne remplacent pas un avis médical. Composition, origine et prix sont indiqués sur chaque fiche produit.
+
+## Pages principales
+- [Accueil](/) : la boutique, les gammes, la maison, l'accompagnement
+- [Boutique](/boutique/) : catalogue des produits, prix en FCFA, filtres par gamme et recherche
+- [La Maison](/la-maison/) : histoire, foi et engagements
+- [Mission](/mission/) : mission, vision et valeurs
+- [Votre santé](/votre-sante/) : prendre soin de soi au quotidien et accompagnement
+- [Distribution](/distribution/) : devenir distributeur Nature et Vie, atouts, étapes et zones de livraison
+- [Contact](/contact/) : appel, WhatsApp, e-mail, rendez-vous en visio, adresse
+
+## Aide et informations légales
+- [Questions fréquentes](/faq/)
+- [Livraison et paiement](/livraison/)
+- [Conditions de vente](/cgv/)
+- [Mentions légales](/mentions-legales/)
+- [Confidentialité](/confidentialite/)
+- [Cookies](/cookies/)
+
+## Produits
+- [SG9 Plus Advanced](/boutique/produit/sg9-plus-advanced/) : complément alimentaire, boîte de 15 sachets de 3 g, 35 000 FCFA, fabrication en Malaisie et en France
+- [Lion Power](/boutique/produit/lion-power/) : tisane pour homme à dix plantes, 20 sachets de 2 g, 8 000 FCFA
+
+## Contact
+- Appel et WhatsApp : +225 07 87 59 24 74
+- E-mail : naturevie077@gmail.com
+- Adresse : Angré, base CEI, Abidjan, Côte d'Ivoire
+- Zones de livraison : Côte d'Ivoire, Gabon, Congo, Togo, Mali, Mayotte, France
+
+## Langue
+Français.
