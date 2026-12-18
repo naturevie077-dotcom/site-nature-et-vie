@@ -4,7 +4,7 @@ import { pageMeta } from '@/lib/seo';
 export const metadata = pageMeta({
   title: 'Votre santé',
   description:
-    'Prendre soin de soi au quotidien avec Nature et Vie : compléments alimentaires, tisanes, cafés nutritifs et conseils d’un accompagnateur, sans remplacer l’avis de votre médecin.',
+    'Votre santé avec Nature et Vie : des compléments alimentaires, tisanes et solutions naturelles qui agissent à la source, et un conseiller à vos côtés pour choisir.',
   path: '/votre-sante/',
   image: '/assets/sante-hero.jpg',
 });

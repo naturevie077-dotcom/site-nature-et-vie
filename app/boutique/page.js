@@ -45,7 +45,7 @@ export default function Boutique() {
         <div className="wrap stack" style={{ gap: 48 }}>
           <div className="section-title">
             <span className="eyebrow nv-r">Commander</span>
-            <h2 className="h2 nv-r">Trois étapes, un accompagnement.</h2>
+            <h2 className="h2 nv-r">Trois étapes, un conseiller à vos côtés.</h2>
           </div>
           <div className="cols cols--steps">
             {etapes.map(([num, titre, texte], i) => (

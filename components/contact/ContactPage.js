@@ -41,7 +41,7 @@ const HELP = [
 ];
 
 const GOOD_TO_KNOW = [
-  ['shield', 'Avis médical', "Nos produits sont des compléments alimentaires et ne remplacent pas un avis médical. En cas de traitement, l'avis de votre professionnel de santé reste essentiel."],
+  ['shield', 'Un conseil adapté à vous', "Parlez-nous de votre situation, de vos résultats d'analyses ou du traitement que vous suivez : votre conseiller vous oriente vers le produit qui vous correspond."],
   ['info', 'Confidentialité', 'Vos informations servent exclusivement à vous répondre et restent strictement confidentielles.'],
   ['bag', 'Commande et paiement', 'La disponibilité, la livraison et le paiement sont confirmés avec un conseiller avant toute commande.'],
 ];

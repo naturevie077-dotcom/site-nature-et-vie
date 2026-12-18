@@ -14,7 +14,7 @@ export const metadata = {
     template: '%s — Nature et Vie',
   },
   description:
-    'Nature et Vie Group, Abidjan : compléments alimentaires, tisanes, cafés nutritifs et solutions naturelles sélectionnés avec exigence, accompagnés d’un conseil personnalisé.',
+    'Nature et Vie Group, Abidjan : compléments alimentaires, tisanes, cafés nutritifs et solutions naturelles sélectionnés avec exigence, avec un conseiller personnel pour vous orienter.',
   applicationName: 'Nature et Vie',
   openGraph: { type: 'website', locale: 'fr_CI', siteName: 'Nature et Vie', images: [{ url: '/assets/foret.jpg' }] },
   twitter: { card: 'summary_large_image' },

@@ -93,7 +93,7 @@ export default function Footer() {
               <button type="button" onClick={openCookieSettings}>Gérer mes cookies</button>
             </nav>
           </div>
-          <span className="footer-disclaimer">{site.disclaimer}</span>
+          {site.disclaimer && <span className="footer-disclaimer">{site.disclaimer}</span>}
         </div>
       </div>
     </footer>

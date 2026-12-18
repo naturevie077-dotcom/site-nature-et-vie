@@ -199,13 +199,15 @@ export default function ProductPage({ initialSlug }) {
               <div><p className="p p--xs">{product.origin}</p></div>
             </details>
           )}
-          <details className="pp-acc">
-            <summary>Précautions d’emploi</summary>
-            <div>
-              {product.cautions.map((c, i) => (<p className="p p--xs" key={i}>{c}</p>))}
-              <p className="p p--xs">{site.disclaimer}</p>
-            </div>
-          </details>
+          {(product.cautions.length > 0 || site.disclaimer) && (
+            <details className="pp-acc">
+              <summary>Précautions d’emploi</summary>
+              <div>
+                {product.cautions.map((c, i) => (<p className="p p--xs" key={i}>{c}</p>))}
+                {site.disclaimer && <p className="p p--xs">{site.disclaimer}</p>}
+              </div>
+            </details>
+          )}
           <details className="pp-acc">
             <summary>Livraison et règlement</summary>
             <div>
