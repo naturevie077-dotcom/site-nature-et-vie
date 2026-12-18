@@ -89,6 +89,98 @@ function HeroCarousel({ slides, interval, site }) {
   );
 }
 
+
+/* ───────── Diaporama « Produits » de l'accueil : texte à gauche, image à droite ───────── */
+function TitleWithHighlight({ title, highlight }) {
+  const i = highlight ? title.indexOf(highlight) : -1;
+  if (i < 0) return title;
+  return (<>{title.slice(0, i)}<em>{highlight}</em>{title.slice(i + highlight.length)}</>);
+}
+
+function ProductHeroSlide({ s, site, active, first }) {
+  const href = resolveHref(s.buttonHref, site);
+  const href2 = resolveHref(s.secondaryHref, site);
+  const panel = s.imageStyle === 'panel';
+  const pos = s.imagePosition || 'right center';
+  const Heading = first ? 'h1' : 'h2';
+  const pic = (
+    <>
+      {!panel && s.imageMobile && <img className="phero-img phero-img--mobile" src={s.imageMobile} alt={s.imageAlt || ''} />}
+      <img className={`phero-img${!panel && s.imageMobile ? ' phero-img--desktop' : ''}`} src={s.image} alt={s.imageAlt || ''} style={panel ? undefined : { objectPosition: pos }} />
+    </>
+  );
+  return (
+    <div className={`phero-slide${panel ? ' phero-slide--panel' : ''}${active ? ' is-active' : ''}`} aria-hidden={active ? undefined : 'true'}>
+      {href ? <a className="phero-media" href={href} tabIndex={-1} aria-hidden="true">{pic}</a> : <div className="phero-media">{pic}</div>}
+      {!panel && <div className="phero-veil" />}
+      <div className="phero-body">
+        {s.label && <p className="phero-eyebrow">{s.label}</p>}
+        <Heading className="phero-title">
+          {href ? <a href={href} tabIndex={active ? undefined : -1}><TitleWithHighlight title={s.title} highlight={s.highlight} /></a> : <TitleWithHighlight title={s.title} highlight={s.highlight} />}
+        </Heading>
+        {s.text && <p className="phero-hook">{s.text}</p>}
+        <div className="phero-buttons">
+          {s.buttonLabel && href && <Button href={href} variant="solid" tabIndex={active ? undefined : -1}>{s.buttonLabel}</Button>}
+          {s.secondaryLabel && href2 && (
+            <Button href={href2} variant="dark" className="phero-wa" tabIndex={active ? undefined : -1}>
+              <IconWhatsappSmall />{s.secondaryLabel}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const IconWhatsappSmall = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" /><path d="M9 9.5c.3 2 2 3.8 4.5 4.5l1-1.2 2 .9" /></svg>
+);
+
+function ProductHero({ slides, interval, site }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = slides.length;
+  useEffect(() => {
+    if (typeof document === 'undefined' || document.getElementById('nv-font-phero')) return;
+    const link = document.createElement('link');
+    link.id = 'nv-font-phero';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,800;1,800&display=swap';
+    document.head.appendChild(link);
+  }, []);
+  useEffect(() => {
+    if (count < 2 || paused) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) return undefined;
+    const ms = Math.max(4, Number(interval) || 6) * 1000;
+    const id = setInterval(() => setIndex((i) => (i + 1) % count), ms);
+    return () => clearInterval(id);
+  }, [count, interval, paused]);
+  const go = (i) => { setPaused(true); setIndex((i + count) % count); };
+  return (
+    <section id="accueil" className="phero" aria-roledescription="carrousel" aria-label="Nos produits phares">
+      <div className="phero-wrap">
+        <div className="phero-stage">
+          {slides.map((s, i) => (<ProductHeroSlide key={i} s={s} site={site} active={i === index} first={i === 0} />))}
+        </div>
+        {count > 1 && (
+          <div className="phero-controls">
+            <button type="button" className="phero-arrow" aria-label="Produit précédent" onClick={() => go(index - 1)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            {slides.map((s, i) => (
+              <button key={i} type="button" className={`phero-dot${i === index ? ' is-active' : ''}`} aria-label={`Voir ${s.title}`} aria-current={i === index ? 'true' : undefined} onClick={() => go(i)}><span /></button>
+            ))}
+            <button type="button" className="phero-arrow" aria-label="Produit suivant" onClick={() => go(index + 1)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /* ───────── Bandeau d'ouverture ───────── */
 function Hero({ b, slug }) {
   const { site } = useSite();
@@ -98,6 +190,9 @@ function Hero({ b, slug }) {
   const button2 = b.secondaryLabel && href2 ? <Button href={href2} variant="dark" className="btn--ghost">{b.secondaryLabel}</Button> : null;
 
   if (b.kind === 'home') {
+    if (b.layout === 'product' && b.slides?.length > 0) {
+      return <ProductHero slides={b.slides} interval={b.interval} site={site} />;
+    }
     if (b.rotation && b.slides?.length > 1) {
       return <HeroCarousel slides={b.slides} interval={b.interval} site={site} />;
     }
