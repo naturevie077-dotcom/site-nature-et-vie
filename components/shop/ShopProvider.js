@@ -4,6 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { isBuyable, normalizeProduct, staticProducts } from '@/lib/catalog';
 import { remoteEnabled, rest } from '@/lib/remote';
 import CartDrawer from './CartDrawer';
+import snapshot from '@/lib/snapshot.json';
+
+// Produits copiés depuis la base au moment de la construction (scripts/snapshot.mjs).
+const SNAP_PRODUCTS = Array.isArray(snapshot?.products) ? snapshot.products.map(normalizeProduct).filter(Boolean) : [];
 
 const ShopContext = createContext(null);
 export const useShop = () => useContext(ShopContext);
@@ -27,7 +31,7 @@ function readStorage() {
 
 // Catalogue + panier pour tout le site. Le panier est gardé dans le navigateur du visiteur.
 export default function ShopProvider({ children }) {
-  const [products, setProducts] = useState(staticProducts);
+  const [products, setProducts] = useState(SNAP_PRODUCTS.length ? SNAP_PRODUCTS : staticProducts);
   const [lines, setLines] = useState([]);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);

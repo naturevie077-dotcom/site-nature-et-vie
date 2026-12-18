@@ -8,8 +8,26 @@ import { CONTENT_PAGES, cleanContent, contentKey } from '@/lib/pageContent';
 import { defaultSite } from '@/lib/site';
 import { remoteEnabled, rest } from '@/lib/remote';
 import { safeMedia, safeUrl, text } from '@/lib/safe';
+import snapshot from '@/lib/snapshot.json';
+import { THEME_CSS_VARS as CSS_VARS } from '@/lib/firstPaint';
 
-const SiteContext = createContext({ site: defaultSite, ads: [], contents: {} });
+// Contenus copiés depuis la base au moment de la construction (scripts/snapshot.mjs) :
+// la page s'affiche tout de suite avec le contenu en ligne.
+const SNAP_SETTINGS = snapshot?.settings || {};
+function snapshotContents() {
+  const contents = {};
+  for (const slug of Object.keys(CONTENT_PAGES)) {
+    if (SNAP_SETTINGS[contentKey(slug)]) contents[slug] = cleanContent(slug, SNAP_SETTINGS[contentKey(slug)]);
+  }
+  return contents;
+}
+const INITIAL = {
+  site: SNAP_SETTINGS.site ? cleanSite(SNAP_SETTINGS.site, defaultSite) : defaultSite,
+  ads: [],
+  contents: snapshotContents(),
+};
+
+const SiteContext = createContext(INITIAL);
 export const useSite = () => useContext(SiteContext);
 
 // Contenu d'une page à mise en page fixe : version publiée si elle existe, sinon contenu d'origine.
@@ -18,10 +36,6 @@ export function useContent(slug) {
   return contents?.[slug] ?? CONTENT_PAGES[slug].defaults;
 }
 
-const CSS_VARS = {
-  ivory: '--ivory', cream: '--cream', greenDeep: '--green-deep', green: '--green', greenDarkest: '--green-darkest',
-  gold: '--gold', goldLight: '--gold-light', goldDark: '--gold-dark', bordeaux: '--bordeaux', text: '--text', textSoft: '--text-soft', border: '--border',
-};
 
 function applyTheme(theme) {
   const root = document.documentElement;
@@ -35,7 +49,7 @@ function applyTheme(theme) {
 // Fournit à tout le site : informations de la maison, publicités actives, couleurs.
 // Sans base de données (ou en cas d'erreur), le site garde ses valeurs d'origine.
 export default function SiteProvider({ children }) {
-  const [state, setState] = useState({ site: defaultSite, ads: [], contents: {} });
+  const [state, setState] = useState(INITIAL);
 
   useEffect(() => {
     if (!remoteEnabled) return;
@@ -82,7 +96,11 @@ export default function SiteProvider({ children }) {
 
 // Contenu d'une page : le contenu d'origine d'abord (rendu statique), puis la version publiée.
 export function useBlocks(slug, fallback) {
-  const [blocks, setBlocks] = useState(fallback);
+  const [blocks, setBlocks] = useState(() => {
+    const snap = snapshot?.pages?.[slug];
+    const clean = snap ? sanitizeBlocks(snap) : [];
+    return clean.length ? clean : fallback;
+  });
   useEffect(() => {
     if (!remoteEnabled) return;
     let off = false;

@@ -6,6 +6,10 @@ import ShopProvider from '@/components/shop/ShopProvider';
 import AdPopup from '@/components/AdPopup';
 import ScrollFx from '@/components/ScrollFx';
 import { SITE_URL, jsonLd, organizationLd } from '@/lib/seo';
+import { firstPaintCss, firstPaintFontLinks } from '@/lib/firstPaint';
+
+const FIRST_PAINT_CSS = firstPaintCss();
+const FIRST_PAINT_FONTS = firstPaintFontLinks();
 
 export const metadata = {
   ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
@@ -37,6 +41,9 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500&display=swap"
         />
+        {/* Polices et couleurs publiées, présentes dès le premier affichage (voir lib/firstPaint.js) */}
+        {FIRST_PAINT_FONTS.map((f) => <link key={f.id} id={f.id} rel="stylesheet" href={f.href} />)}
+        {FIRST_PAINT_CSS ? <style id="nv-theme-first-paint" dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} /> : null}
       </head>
       <body>
         {/* Données structurées (schema.org) : identité de l'entreprise pour les moteurs et les assistants IA */}

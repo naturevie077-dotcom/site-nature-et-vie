@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
-    "start": "npx serve out"
+    "start": "npx serve out",
+    "prebuild": "node scripts/snapshot.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
