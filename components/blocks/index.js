@@ -104,13 +104,23 @@ function titleVariants(title, highlight, words) {
   const alts = String(words || '').split(',').map((w) => w.trim()).filter(Boolean).slice(0, 6);
   const i = highlight ? title.indexOf(highlight) : -1;
   if (i < 0 || alts.length === 0) return null;
+  const split = (phrase) => {
+    let k = phrase.search(/\S+$/);
+    const elided = phrase.slice(k).match(/^[^\s’']{1,2}[’']/); // « l’intérieur » : l’ reste hors du mot mis en valeur
+    if (elided && phrase.length - k > elided[0].length) k += elided[0].length;
+    return { lead: phrase.slice(0, k), word: phrase.slice(k) };
+  };
+  // Si la 1re expression de la liste se trouve telle quelle dans le titre et contient le mot mis
+  // en valeur (ex. « à la source »), c'est elle qui est remplacée par les suivantes.
+  const j = title.indexOf(alts[0]);
+  if (alts.length > 1 && j >= 0 && alts[0].includes(highlight)) {
+    const before = title.slice(0, j);
+    const after = title.slice(j + alts[0].length);
+    return alts.map((a) => ({ before, after, ...split(a) }));
+  }
   const start = title.lastIndexOf(' ', i) + 1;
   const before = title.slice(0, start);
   const after = title.slice(i + highlight.length);
-  const split = (phrase) => {
-    const k = phrase.search(/\S+$/);
-    return { lead: phrase.slice(0, k), word: phrase.slice(k) };
-  };
   return [{ lead: title.slice(start, i), word: highlight }, ...alts.map(split)].map((v) => ({ before, after, ...v }));
 }
 
@@ -138,9 +148,9 @@ function RotatingTitle({ variants, active }) {
         <span key={n} className={`phero-rot-line${n === index ? ' is-current' : ''}`} aria-hidden={n === index ? undefined : 'true'}>
           {v.before}
           <span className={`phero-rot-word${n === index && leaving ? ' is-leaving' : ''}`} key={n === index ? `w${index}` : undefined}>
-            {v.lead}<em>{v.word}</em>
+            {v.lead}<em>{v.word}</em>{v.after.match(/^\S*/)[0]}
           </span>
-          {v.after}
+          {v.after.replace(/^\S*/, '')}
         </span>
       ))}
     </span>
