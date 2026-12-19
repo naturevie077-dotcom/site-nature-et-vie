@@ -349,7 +349,7 @@
 .phero-title em { font-style: italic; color: var(--gold-dark); }
 .phero-rot { display: grid; }
 .phero-rot-line { grid-area: 1 / 1; visibility: hidden; }
-.phero-rot-line.is-current { visibility: visible; }
+.phero-rot-line.is-current { visibility: inherit; }
 .phero-rot-word { display: inline-block; animation: phero-word-in 0.45s ease both; transition: opacity 0.28s ease, transform 0.28s ease; }
 .phero-rot-word.is-leaving { opacity: 0; transform: translateY(-0.12em); }
 @keyframes phero-word-in { from { opacity: 0; transform: translateY(0.18em); } to { opacity: 1; transform: none; } }
