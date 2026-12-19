@@ -4,7 +4,7 @@
 // aucun contenu n'est jamais injecté comme HTML, tout est affiché comme du texte.
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSite } from '../SiteProvider';
 import { IconChat, IconDoc, IconLeaf as IconLeaf2, IconLock, IconMail, IconPin, IconShield, IconTruck } from '../icons';
 import { Button, Frame, IconBook, IconCross, IconHeart, IconLeaf, PageHero, Photo, SectionTitle } from '../ui';
@@ -140,10 +140,31 @@ function RotatingTitle({ variants, active }) {
     }, WORD_SHOW_MS);
     return () => { clearInterval(timer); clearTimeout(fade); };
   }, [active, variants.length]);
+  // Si une variante prend une ligne de plus que les autres (mot plus long), on réduit un peu la
+  // taille du titre pour que toutes tiennent sur le même nombre de lignes : pas de trou sous le titre.
+  const box = useRef(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => {
+      el.style.fontSize = '';
+      const base = parseFloat(getComputedStyle(el).fontSize) || 0;
+      const lines = Array.from(el.children);
+      for (let step = 1; step <= 6; step += 1) {
+        const h = lines.map((l) => l.offsetHeight);
+        if (Math.max(...h) - Math.min(...h) < 4) break;
+        el.style.fontSize = `${base * (1 - 0.03 * step)}px`;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    if (document.fonts?.ready) document.fonts.ready.then(fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [variants]);
   // Toutes les variantes sont posées au même endroit : la plus haute fixe la hauteur du titre,
   // la page ne bouge donc pas quand le mot change. Seule la variante courante est visible.
   return (
-    <span className="phero-rot">
+    <span className="phero-rot" ref={box}>
       {variants.map((v, n) => (
         <span key={n} className={`phero-rot-line${n === index ? ' is-current' : ''}`} aria-hidden={n === index ? undefined : 'true'}>
           {v.before}
@@ -163,7 +184,7 @@ function ProductHeroSlide({ s, site, active, first }) {
   const panel = s.imageStyle === 'panel';
   const pos = s.imagePosition || 'right center';
   const Heading = first ? 'h1' : 'h2';
-  const variants = titleVariants(s.title || '', s.highlight, s.highlightWords);
+  const variants = useMemo(() => titleVariants(s.title || '', s.highlight, s.highlightWords), [s.title, s.highlight, s.highlightWords]);
   const titleContent = variants ? <RotatingTitle variants={variants} active={active} /> : <TitleWithHighlight title={s.title} highlight={s.highlight} />;
   const pic = (
     <>
