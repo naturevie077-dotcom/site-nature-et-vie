@@ -97,12 +97,64 @@ function TitleWithHighlight({ title, highlight }) {
   return (<>{title.slice(0, i)}<em>{highlight}</em>{title.slice(i + highlight.length)}</>);
 }
 
+// Variantes du titre pour le mot qui change tout seul (champ « highlightWords »).
+// Le mot mis en valeur et son article collé (ex. « l’énergie ») sont remplacés par chaque autre
+// expression (ex. « la vitalité », « la force ») ; le dernier mot de l'expression est mis en valeur.
+function titleVariants(title, highlight, words) {
+  const alts = String(words || '').split(',').map((w) => w.trim()).filter(Boolean).slice(0, 6);
+  const i = highlight ? title.indexOf(highlight) : -1;
+  if (i < 0 || alts.length === 0) return null;
+  const start = title.lastIndexOf(' ', i) + 1;
+  const before = title.slice(0, start);
+  const after = title.slice(i + highlight.length);
+  const split = (phrase) => {
+    const k = phrase.search(/\S+$/);
+    return { lead: phrase.slice(0, k), word: phrase.slice(k) };
+  };
+  return [{ lead: title.slice(start, i), word: highlight }, ...alts.map(split)].map((v) => ({ before, after, ...v }));
+}
+
+const WORD_SHOW_MS = 2200;
+const WORD_FADE_MS = 280;
+
+function RotatingTitle({ variants, active }) {
+  const [index, setIndex] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (!active) { setIndex(0); setLeaving(false); return undefined; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let fade;
+    const timer = setInterval(() => {
+      setLeaving(true);
+      fade = setTimeout(() => { setIndex((n) => (n + 1) % variants.length); setLeaving(false); }, WORD_FADE_MS);
+    }, WORD_SHOW_MS);
+    return () => { clearInterval(timer); clearTimeout(fade); };
+  }, [active, variants.length]);
+  // Toutes les variantes sont posées au même endroit : la plus haute fixe la hauteur du titre,
+  // la page ne bouge donc pas quand le mot change. Seule la variante courante est visible.
+  return (
+    <span className="phero-rot">
+      {variants.map((v, n) => (
+        <span key={n} className={`phero-rot-line${n === index ? ' is-current' : ''}`} aria-hidden={n === index ? undefined : 'true'}>
+          {v.before}
+          <span className={`phero-rot-word${n === index && leaving ? ' is-leaving' : ''}`} key={n === index ? `w${index}` : undefined}>
+            {v.lead}<em>{v.word}</em>
+          </span>
+          {v.after}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function ProductHeroSlide({ s, site, active, first }) {
   const href = resolveHref(s.buttonHref, site);
   const href2 = resolveHref(s.secondaryHref, site);
   const panel = s.imageStyle === 'panel';
   const pos = s.imagePosition || 'right center';
   const Heading = first ? 'h1' : 'h2';
+  const variants = titleVariants(s.title || '', s.highlight, s.highlightWords);
+  const titleContent = variants ? <RotatingTitle variants={variants} active={active} /> : <TitleWithHighlight title={s.title} highlight={s.highlight} />;
   const pic = (
     <>
       {!panel && s.imageMobile && <img className="phero-img phero-img--mobile" src={s.imageMobile} alt={s.imageAlt || ''} />}
@@ -116,7 +168,7 @@ function ProductHeroSlide({ s, site, active, first }) {
       <div className="phero-body">
         {s.label && <p className="phero-eyebrow">{s.label}</p>}
         <Heading className="phero-title">
-          {href ? <a href={href} tabIndex={active ? undefined : -1}><TitleWithHighlight title={s.title} highlight={s.highlight} /></a> : <TitleWithHighlight title={s.title} highlight={s.highlight} />}
+          {href ? <a href={href} tabIndex={active ? undefined : -1}>{titleContent}</a> : titleContent}
         </Heading>
         {s.text && <p className="phero-hook">{s.text}</p>}
         <div className="phero-buttons">
