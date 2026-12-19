@@ -348,7 +348,7 @@
 .phero-title a { color: inherit; text-decoration: none; }
 .phero-title em { font-style: italic; color: var(--gold-dark); }
 .phero-rot { display: grid; }
-.phero-rot-line { grid-area: 1 / 1; visibility: hidden; }
+.phero-rot-line { grid-area: 1 / 1; align-self: start; visibility: hidden; }
 .phero-rot-line.is-current { visibility: inherit; }
 .phero-rot-word { display: inline-block; animation: phero-word-in 0.45s ease both; transition: opacity 0.28s ease, transform 0.28s ease; }
 .phero-rot-word.is-leaving { opacity: 0; transform: translateY(-0.12em); }
