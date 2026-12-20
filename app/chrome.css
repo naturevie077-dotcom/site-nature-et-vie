@@ -160,6 +160,9 @@
 @media (hover: none) {
   .nv-chat-hint { display: none; }
 }
+/* Quand le menu WhatsApp est ouvert, la bulle s'efface pour ne pas le couvrir. */
+body:has(.fc-menu .cm-panel) .nv-chat:not([data-open]),
+body:has(.fc-menu .cm-panel) .nv-chat-hint { visibility: hidden; }
 
 /* ───────── Cookies ───────── */
 .ck { position: fixed; left: 20px; bottom: 20px; z-index: 85; width: min(430px, calc(100vw - 32px)); padding: 22px; background: #fffdf8; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 30px 60px -28px rgba(7, 42, 32, 0.6); animation: cmIn 0.5s var(--ease) both; }
