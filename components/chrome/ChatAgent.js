@@ -63,7 +63,7 @@ export default function ChatAgent() {
     // Le survol de l'icône fermée (bouton rond de la bulle) affiche le texte.
     const onLauncher = (e) => e.composedPath().some((n) => n instanceof Element && n.matches?.('button.rounded-full.w-12'));
     const over = (e) => { if (!host.hasAttribute('data-open') && onLauncher(e)) setHint(true); };
-    const out = (e) => { if (!onLauncher(e) || !e.relatedTarget) setHint(false); };
+    const out = (e) => { if (onLauncher(e)) setHint(false); };
     const focusIn = (e) => { if (!host.hasAttribute('data-open') && onLauncher(e)) setHint(true); };
     const focusOut = () => setHint(false);
     host.addEventListener('mouseover', over);
