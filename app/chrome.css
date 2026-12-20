@@ -145,6 +145,22 @@
   .adpop { bottom: 88px; }
 }
 
+/* ───────── Bulle de discussion (assistant ElevenLabs) ─────────
+   Petite icône ronde (48 px) centrée juste au-dessus du bouton WhatsApp (60 px).
+   La bulle occupe tout l'écran par défaut et place son icône à 32 px du bord :
+   on décale tout le cadre pour que l'icône tombe au-dessus de WhatsApp.
+   Quand la discussion s'ouvre en plein écran (téléphone), la bulle reprend toute la place. */
+.nv-chat { right: -6px !important; bottom: 60px !important; }
+.nv-chat[data-full] { right: 0 !important; bottom: 0 !important; }
+.nv-chat-hint { position: fixed; right: 84px; bottom: 98px; z-index: 1001; padding: 8px 16px; background: #fffdf8; border: 1px solid var(--gold); border-radius: 999px; box-shadow: 0 14px 30px -16px rgba(7, 42, 32, 0.55); color: var(--text); font: 500 13.5px/1.3 var(--sans); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateX(6px); transition: opacity 0.25s ease, transform 0.25s ease; }
+.nv-chat-hint.is-shown { opacity: 1; transform: none; }
+@media (max-width: 600px) {
+  .nv-chat { right: -12px !important; bottom: 52px !important; }
+}
+@media (hover: none) {
+  .nv-chat-hint { display: none; }
+}
+
 /* ───────── Cookies ───────── */
 .ck { position: fixed; left: 20px; bottom: 20px; z-index: 85; width: min(430px, calc(100vw - 32px)); padding: 22px; background: #fffdf8; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 30px 60px -28px rgba(7, 42, 32, 0.6); animation: cmIn 0.5s var(--ease) both; }
 .ck-title { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: 24px; color: var(--green); }
