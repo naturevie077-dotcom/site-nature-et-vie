@@ -18,7 +18,7 @@ const TABS = [
 ];
 
 // Pages qui dessinent elles-mêmes leur haut d'écran (grand titre ou photo produit).
-const OWN_TOP = ['/boutique', '/contact', '/favoris'];
+const OWN_TOP = ['/boutique', '/contact', '/favoris', '/faq', '/livraison', '/compte', '/mentions-legales', '/cgv', '/confidentialite', '/cookies'];
 const isProduct = (p) => p.startsWith('/boutique/produit');
 const NO_TABS = ['/commande', '/admin'];
 
@@ -83,10 +83,12 @@ export function AppTabBar() {
 }
 
 // Grand titre d'écran (Boutique, Contact, Favoris), avec le panier à droite.
-export function AppTitle({ title, sub, children }) {
+export function AppTitle({ title, sub, back, children }) {
+  const goBack = useGoBack();
   return (
-    <div className="app-title">
+    <div className={`app-title${back ? ' app-title--back' : ''}`}>
       <div className="app-title-row">
+        {back && <button type="button" className="app-iconbtn app-title-back" onClick={goBack} aria-label="Retour"><IcBack /></button>}
         <h1>{title}</h1>
         <AppCart />
       </div>

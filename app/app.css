@@ -311,3 +311,62 @@
   .app-favs .app-title .app-iconbtn { display: none; }
   .app-favs .app-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 }
+
+/* ───── Titre avec bouton retour (FAQ, Livraison, Mon compte, pages légales) ───── */
+.app-title--back .app-title-row { justify-content: flex-start; }
+.app-title--back h1 { flex: 1; min-width: 0; font-size: clamp(26px, 7.4vw, 34px); }
+.app-title-back { margin-left: -10px; flex: none; }
+.app-info .app-title, .ac-page .app-title { border-bottom: 1px solid rgba(217, 203, 166, 0.55); }
+
+/* ───── Questions fréquentes : cartes qui s'ouvrent ───── */
+.app-faq { display: flex; flex-direction: column; gap: 10px; }
+.app-faq-item { border-radius: 22px; background: var(--app-card, #fffdf8); border: 1px solid var(--app-line, #ebe2cc); overflow: hidden; }
+.app-faq-item summary {
+  list-style: none; display: flex; align-items: center; gap: 14px; padding: 18px 18px 18px 20px; cursor: pointer;
+  font: 500 16px/1.4 var(--sans); color: var(--text);
+}
+.app-faq-item summary::-webkit-details-marker { display: none; }
+.app-faq-item summary span { flex: 1; }
+.app-faq-item summary i { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; background: #f2ebda; }
+.app-faq-item summary i::before, .app-faq-item summary i::after { content: ''; position: absolute; left: 9px; right: 9px; top: 14px; height: 2px; border-radius: 1px; background: var(--bordeaux); transition: transform 0.25s var(--ease); }
+.app-faq-item summary i::after { transform: rotate(90deg); }
+.app-faq-item[open] summary i::after { transform: rotate(0deg); }
+.app-faq-item[open] summary { color: var(--bordeaux); }
+.app-faq-item .app-prose { padding: 0 20px 18px; }
+.app-prose p, .app-prose li { margin: 0 0 10px; font: 400 15px/1.65 var(--sans); color: var(--text-soft); }
+.app-prose ul { margin: 0 0 10px; padding-left: 20px; }
+.app-prose a { color: var(--bordeaux); }
+
+/* ───── Livraison et pages légales : une carte par partie ───── */
+.app-info-secs { display: flex; flex-direction: column; gap: 12px; }
+.app-info-card { padding: 20px 20px 10px; border-radius: 22px; background: var(--app-card, #fffdf8); border: 1px solid var(--app-line, #ebe2cc); }
+.app-info-card h2 { margin: 0 0 10px; font: 500 24px/1.2 var(--serif); color: var(--text); }
+.app-info-updated { margin: 6px 4px 0; font: 400 12.5px var(--sans); color: #8a8a8a; }
+
+/* ───── Formulaires, compte et commande en version application ───── */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
+  /* 16 px minimum : l'iPhone ne zoome plus quand on touche un champ */
+  input, select, textarea { font-size: 16px !important; }
+  .field label { letter-spacing: 0.14em; }
+  .field input, .field select, .field textarea { border-radius: 16px; min-height: 52px; background: #fffdf8; }
+  .field textarea { min-height: 110px; }
+  .btn { border-radius: 28px; min-height: 52px; text-transform: none; letter-spacing: 0.01em; font-weight: 600; font-size: 15px; }
+
+  .ac-section { padding: 18px 20px 24px !important; background: transparent; }
+  .ac-section > .wrap { padding: 0; }
+  .ac-card { border-radius: 24px; border-color: #ebe2cc; padding: 20px; gap: 16px; }
+  .ac-grid { gap: 14px; }
+  .ac-tabs { gap: 4px; padding: 4px; border: 0; border-radius: 24px; background: #f2ebda; }
+  .ac-tabs button { border: 0; margin: 0; border-radius: 20px; padding: 12px 6px; font: 600 14px var(--sans); letter-spacing: 0; text-transform: none; }
+  .ac-tabs button.is-active { background: #fffdf8; color: var(--bordeaux); box-shadow: 0 2px 8px -4px rgba(57, 10, 18, 0.3); }
+  .ac-card .btn { width: 100%; }
+  .ac-actions { flex-direction: column; }
+  .ac-ok, .ac-error, .co-error { border-radius: 14px; }
+
+  .co { gap: 18px; }
+  .co-block, .co-summary, .co-recap { border-radius: 24px; border-color: #ebe2cc; }
+  .co-summary { position: static; }
+  .co-thumb { border-radius: 12px; overflow: hidden; }
+  .co-submit { align-self: stretch; min-width: 0; width: 100%; }
+  .co-wa { border-radius: 28px; width: 100%; }
+}

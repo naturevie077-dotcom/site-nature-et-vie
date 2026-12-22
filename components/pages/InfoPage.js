@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { phoneText } from '@/lib/site';
+import { phoneText, whatsappLink } from '@/lib/site';
+import { AppTitle } from '../app/AppChrome';
+import { IcChevron, IcWhatsapp } from '../app/appIcons';
 import { useContent, useSite } from '../SiteProvider';
 
 // Remplace {{societe}}, {{rccm}}, {{adresse}}, {{email}}, {{telephone}}, {{site}} par les informations de la maison.
@@ -34,8 +36,48 @@ export default function InfoPage({ slug }) {
   const c = useContent(slug);
   const { site } = useSite();
 
+  const wa = whatsappLink(site, 'Bonjour Nature et Vie, j’ai une question.');
+  const waProps = wa.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+  const help = slug === 'faq' || slug === 'livraison';
+
   return (
-    <main>
+    <>
+    {/* Version application (téléphone et tablette) : grand titre, questions en cartes qui s'ouvrent, contact en bas */}
+    <main className="app-only app-info">
+      <AppTitle back title={c.title} sub={c.intro ? fill(c.intro, site) : ''} />
+      <section className="app-sec app-sec--tight">
+        {c.items ? (
+          <div className="app-faq">
+            {c.items.map((it, i) => (
+              <details key={i} className="app-faq-item">
+                <summary><span>{it.question}</span><i aria-hidden="true" /></summary>
+                <div className="app-prose"><Prose text={it.answer} site={site} /></div>
+              </details>
+            ))}
+          </div>
+        ) : (
+          <div className="app-info-secs">
+            {(c.sections || []).map((s, i) => (
+              <section key={i} className="app-info-card">
+                <h2>{s.heading}</h2>
+                <div className="app-prose"><Prose text={s.text} site={site} /></div>
+              </section>
+            ))}
+            {c.updated && <p className="app-info-updated">Dernière mise à jour : {c.updated}</p>}
+          </div>
+        )}
+      </section>
+      {help && (
+        <section className="app-sec">
+          <a className="app-wa-card" href={wa} {...waProps}>
+            <IcWhatsapp size={34} />
+            <span><strong>{c.items ? 'Une autre question ?' : 'Une question sur votre livraison ?'}</strong><small>Un conseiller vous répond sur WhatsApp</small></span>
+            <IcChevron />
+          </a>
+        </section>
+      )}
+    </main>
+    <main className="desk-only">
       <section className="shop-head">
         <div className="wrap">
           <nav className="shop-crumbs" aria-label="Fil d'Ariane">
@@ -72,5 +114,6 @@ export default function InfoPage({ slug }) {
         </div>
       </section>
     </main>
+    </>
   );
 }
