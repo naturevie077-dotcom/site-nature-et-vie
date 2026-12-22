@@ -1,4 +1,4 @@
-import PageView from '@/components/PageView';
+import HomeView from '@/components/app/AppHome';
 import { defaultPages } from '@/lib/defaultPages';
 import { pageMeta } from '@/lib/seo';
 
@@ -10,5 +10,5 @@ export const metadata = pageMeta({
 });
 
 export default function Accueil() {
-  return <PageView slug="home" fallback={defaultPages.home} />;
+  return <HomeView fallback={defaultPages.home} />;
 }

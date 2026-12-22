@@ -1,5 +1,6 @@
 import './globals.css';
 import './chrome.css';
+import './app.css';
 import Chrome from '@/components/chrome/Chrome';
 import SiteProvider from '@/components/SiteProvider';
 import ShopProvider from '@/components/shop/ShopProvider';
@@ -22,13 +23,18 @@ export const metadata = {
   applicationName: 'Nature et Vie',
   openGraph: { type: 'website', locale: 'fr_CI', siteName: 'Nature et Vie', images: [{ url: '/assets/foret.jpg' }] },
   twitter: { card: 'summary_large_image' },
-  icons: { icon: '/assets/logo.png' },
+  icons: { icon: '/assets/logo.png', apple: '/apple-touch-icon.png' },
+  // Ajouté sur l'écran d'accueil d'un iPhone : s'ouvre en plein écran, comme une application.
+  appleWebApp: { capable: true, title: 'Nature et Vie', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0B3D2E',
+  viewportFit: 'cover',
+  // Téléphone et tablette : barre du navigateur ivoire comme l'application ; ordinateur : inchangé.
+  themeColor: [{ media: '(max-width: 1400px) and (pointer: coarse)', color: '#FAF7EF' }, { media: '(max-width: 760px)', color: '#FAF7EF' }, { color: '#0B3D2E' }],
 };
 
 export default function RootLayout({ children }) {
@@ -39,7 +45,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap"
         />
         {/* Polices et couleurs publiées, présentes dès le premier affichage (voir lib/firstPaint.js) */}
         {FIRST_PAINT_FONTS.map((f) => <link key={f.id} id={f.id} rel="stylesheet" href={f.href} />)}

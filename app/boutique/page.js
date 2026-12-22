@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { NotifyForm } from '@/components/Forms';
 import ShopGrid from '@/components/shop/ShopGrid';
+import AppShop from '@/components/app/AppShop';
 import { stagger } from '@/lib/stagger';
 import { pageMeta } from '@/lib/seo';
 
@@ -22,7 +23,9 @@ const reglements = ['Wave', 'Orange Money', 'MTN Mobile Money', 'Moov Money'];
 
 export default function Boutique() {
   return (
-    <main>
+    <>
+    <AppShop />
+    <main className="desk-only">
       <section className="shop-head">
         <div className="wrap">
           <nav className="shop-crumbs" aria-label="Fil d'Ariane">
@@ -88,5 +91,6 @@ export default function Boutique() {
         </div>
       </section>
     </main>
+    </>
   );
 }

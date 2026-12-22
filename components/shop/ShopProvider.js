@@ -13,6 +13,7 @@ const ShopContext = createContext(null);
 export const useShop = () => useContext(ShopContext);
 
 const STORAGE_KEY = 'nv-cart';
+const FAV_KEY = 'nv-favoris';
 const MAX_QTY = 20;
 
 function readStorage() {
@@ -35,11 +36,24 @@ export default function ShopProvider({ children }) {
   const [lines, setLines] = useState([]);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
+  const [favs, setFavs] = useState([]);
 
   useEffect(() => {
     setLines(readStorage());
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(FAV_KEY) || '[]');
+      if (Array.isArray(raw)) setFavs(raw.filter((x) => typeof x === 'string').map((x) => x.slice(0, 60)).slice(0, 100));
+    } catch { /* favoris indisponibles */ }
     setReady(true);
   }, []);
+
+  // Favoris (cœur sur les produits, version téléphone) : gardés dans le navigateur du visiteur.
+  useEffect(() => {
+    if (!ready) return;
+    try { window.localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* stockage indisponible */ }
+  }, [favs, ready]);
+  const toggleFav = useCallback((id) => setFavs((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])), []);
+  const isFav = useCallback((id) => favs.includes(id), [favs]);
 
   // Dès que la base est disponible, ses produits remplacent ceux du fichier.
   useEffect(() => {
@@ -85,7 +99,7 @@ export default function ShopProvider({ children }) {
   const count = items.reduce((s, l) => s + l.qty, 0);
   const total = items.reduce((s, l) => s + l.product.price * l.qty, 0);
 
-  const value = { products, items, count, total, open, setOpen, add, setQty, remove, clear };
+  const value = { products, items, count, total, open, setOpen, add, setQty, remove, clear, favs, toggleFav, isFav, ready };
   return (
     <ShopContext.Provider value={value}>
       {children}

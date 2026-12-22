@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { formatPrice, isBuyable, isPriceOnRequest, orderMessage } from '@/lib/catalog';
 import ProductCard from './ProductCard';
+import AppProduct from '../app/AppProduct';
 import { whatsappLink } from '@/lib/site';
 import { useSite } from '../SiteProvider';
 import { useShop } from './ShopProvider';
@@ -222,7 +223,13 @@ export default function ProductPage({ initialSlug }) {
   }
 
   return (
-    <main>
+    <>
+    <AppProduct
+      product={product}
+      state={slug === null ? 'loading' : 'missing'}
+      related={products.filter((p) => p.status === 'available' && p.slug !== slug)}
+    />
+    <main className="desk-only">
       <section className="section" style={{ paddingTop: 'clamp(40px, 5vw, 72px)' }}>
         <div className="wrap">{content}</div>
       </section>
@@ -237,5 +244,6 @@ export default function ProductPage({ initialSlug }) {
         </section>
       )}
     </main>
+    </>
   );
 }
