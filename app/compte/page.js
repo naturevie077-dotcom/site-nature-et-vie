@@ -13,7 +13,7 @@ export default function Compte() {
   return (
     <main className="ac-page">
       {/* Téléphone et tablette : grand titre d'application ; le formulaire du compte reste le même */}
-      <div className="app-only"><AppTitle back title="Mon compte" sub="Retrouvez vos informations et vos commandes." /></div>
+      <div className="app-only"><AppTitle title="Mon compte" sub="Retrouvez vos informations et vos commandes." /></div>
       <section className="section ac-section" style={{ paddingBlock: 'clamp(32px, 5vw, 72px)' }}>
       <div className="wrap">
         <header className="ac-head desk-only">

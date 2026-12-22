@@ -61,7 +61,7 @@
 /* ───── Barre d'onglets ───── */
 .app-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 0 16px calc(env(safe-area-inset-bottom) + 10px); pointer-events: none; }
 .app-tabs-in {
-  pointer-events: auto; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+  pointer-events: auto; max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
   padding: 6px; border-radius: 36px;
   background: rgba(255, 253, 248, 0.82);
   -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
@@ -70,7 +70,7 @@
 }
 .app-tab {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 7px; border-radius: 28px;
-  color: #1c1c1c; text-decoration: none; font: 500 11.5px/1.2 var(--sans); letter-spacing: 0.01em;
+  color: #1c1c1c; text-decoration: none; font: 500 11px/1.2 var(--sans); letter-spacing: 0;
   transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.2s var(--ease);
 }
 .app-tab:hover { color: #1c1c1c; }

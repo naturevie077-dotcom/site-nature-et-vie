@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSite } from '../SiteProvider';
 import { useShop } from '../shop/ShopProvider';
-import { IcBack, IcBag, TabBag, TabChat, TabHeart, TabHome } from './appIcons';
+import { IcBack, IcBag, TabBag, TabChat, TabHeart, TabHome, TabUser } from './appIcons';
 
 // Version téléphone et tablette : en-tête d'application et barre d'onglets en bas.
 // Affichées seulement sur écran tactile ou étroit (voir .app-only dans app/app.css) ;
@@ -14,6 +14,7 @@ const TABS = [
   { href: '/', label: 'Accueil', Icon: TabHome, match: (p) => p === '/' },
   { href: '/boutique/', label: 'Boutique', Icon: TabBag, match: (p) => p.startsWith('/boutique') },
   { href: '/favoris/', label: 'Favoris', Icon: TabHeart, match: (p) => p.startsWith('/favoris') },
+  { href: '/compte/', label: 'Compte', Icon: TabUser, match: (p) => p.startsWith('/compte') },
   { href: '/contact/', label: 'Contact', Icon: TabChat, match: (p) => p.startsWith('/contact') },
 ];
 
@@ -21,6 +22,7 @@ const TABS = [
 const OWN_TOP = ['/boutique', '/contact', '/favoris', '/faq', '/livraison', '/compte', '/mentions-legales', '/cgv', '/confidentialite', '/cookies'];
 const isProduct = (p) => p.startsWith('/boutique/produit');
 const NO_TABS = ['/commande', '/admin'];
+// Mon compte a son onglet : son écran n'a donc pas de bouton retour.
 
 export function useGoBack() {
   const router = useRouter();
