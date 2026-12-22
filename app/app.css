@@ -21,12 +21,12 @@
   body:has(.app-pp) { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   body:has(.co) { padding-bottom: env(safe-area-inset-bottom); }
   .app-page { animation: appIn 0.3s ease-out; }
-  /* Bulle de discussion (ElevenLabs) : posée au-dessus de la barre d'onglets */
-  elevenlabs-convai {
-    position: fixed; left: 0; right: 0; top: 0; bottom: calc(92px + env(safe-area-inset-bottom));
-    pointer-events: none; transform: translateZ(0); z-index: 70;
-  }
-  body:has(.app-pp) elevenlabs-convai { bottom: calc(100px + env(safe-area-inset-bottom)); }
+  /* Bulle de discussion (ElevenLabs) : même méthode que sur ordinateur (le cadre de la bulle est décalé),
+     mais l'icône se pose juste au-dessus de la barre d'onglets, ou de la barre d'achat sur une fiche produit.
+     En plein écran (discussion ouverte), la bulle reprend toute la place. */
+  .nv-chat:not([data-full]) { right: -16px !important; bottom: calc(60px + env(safe-area-inset-bottom)) !important; }
+  body:has(.app-pp) .nv-chat:not([data-full]) { bottom: calc(66px + env(safe-area-inset-bottom)) !important; }
+  .nv-chat-hint { display: none !important; }
   .ck { bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
   /* Pages sans version application dédiée : un peu d'air sous l'en-tête */
   .app-page > main:not(.app-only) > section:first-child { padding-top: 28px; }
